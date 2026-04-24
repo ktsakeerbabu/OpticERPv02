@@ -27,22 +27,21 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:100', 'unique:products,sku'],
+            'name'                => ['required', 'string', 'max:255'],
+            'name_ar'             => ['nullable', 'string', 'max:255'],
+            'sku'                 => ['required', 'string', 'max:100', 'unique:products,sku'],
+            'barcode'             => ['nullable', 'string', 'max:100', 'unique:products,barcode'],
             'product_category_id' => ['required', 'exists:product_categories,id'],
-            'brand_id' => ['nullable', 'exists:brands,id'],
-            'supplier_id' => ['nullable', 'exists:suppliers,id'],
-            'type' => ['required', 'in:frame,lens,contact_lens,reading_glasses,accessory'],
-            'purchase_price' => ['nullable', 'numeric', 'min:0'],
-            'selling_price' => ['nullable', 'numeric', 'min:0'],
-            'min_stock_alert' => ['nullable', 'integer', 'min:0'],
+            'brand_id'            => ['nullable', 'exists:brands,id'],
+            'supplier_id'         => ['nullable', 'exists:suppliers,id'],
+            'type'                => ['required', 'in:frame,lens,contact_lens,accessory,other'],
+            'purchase_price'      => ['required', 'numeric', 'min:0'],
+            'selling_price'       => ['required', 'numeric', 'min:0'],
+            'tax_percent'         => ['nullable', 'numeric', 'min:0'],
+            'is_active'           => ['boolean'],
+            'description'         => ['nullable', 'string'],
         ]);
-        $validated['barcode'] = $request->input('barcode');
-        $validated['purchase_price'] = $validated['purchase_price'] ?? 0;
-        $validated['selling_price'] = $validated['selling_price'] ?? 0;
-        $validated['min_stock_alert'] = $validated['min_stock_alert'] ?? 0;
-        $validated['is_active'] = true;
-        $validated['sku'] = $validated['sku'] ?: $this->generateSku($validated['name']);
+
         Product::create($validated);
         return redirect()->route('products.index')->with('success', 'Product created successfully.');
     }
@@ -64,13 +63,43 @@ class ProductController extends Controller
         return $sku;
     }
 
-    public function show(string $id) { return redirect()->route('products.index'); }
-    public function edit(string $id) { return redirect()->route('products.index'); }
-    public function update(Request $request, string $id) { return redirect()->route('products.index'); }
-    public function destroy(string $id)
+    public function show(Product $product)
     {
-        $product = Product::findOrFail($id);
-        
+        return redirect()->route('products.index');
+    }
+
+    public function edit(Product $product)
+    {
+        $categories = \App\Models\ProductCategory::orderBy('name')->get();
+        $brands     = \App\Models\Brand::orderBy('name')->get();
+        $suppliers  = \App\Models\Supplier::orderBy('name')->get();
+        return view('products.edit', compact('product', 'categories', 'brands', 'suppliers'));
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'name'                => ['required', 'string', 'max:255'],
+            'name_ar'             => ['nullable', 'string', 'max:255'],
+            'sku'                 => ['required', 'string', 'max:100', 'unique:products,sku,' . $product->id],
+            'barcode'             => ['nullable', 'string', 'max:100', 'unique:products,barcode,' . $product->id],
+            'product_category_id' => ['required', 'exists:product_categories,id'],
+            'brand_id'            => ['nullable', 'exists:brands,id'],
+            'supplier_id'         => ['nullable', 'exists:suppliers,id'],
+            'type'                => ['required', 'in:frame,lens,contact_lens,accessory,other'],
+            'purchase_price'      => ['required', 'numeric', 'min:0'],
+            'selling_price'       => ['required', 'numeric', 'min:0'],
+            'tax_percent'         => ['nullable', 'numeric', 'min:0'],
+            'is_active'           => ['boolean'],
+            'description'         => ['nullable', 'string'],
+        ]);
+
+        $product->update($validated);
+        return redirect()->route('products.index')->with('success', 'Product updated successfully.');
+    }
+
+    public function destroy(Product $product)
+    {
         // Delete related stock records first
         \App\Models\BranchProductStock::where('product_id', $product->id)->delete();
         

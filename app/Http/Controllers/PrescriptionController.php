@@ -50,6 +50,23 @@ class PrescriptionController extends Controller
         return redirect()->route('prescriptions.index')->with('success', 'Prescription saved successfully.');
     }
 
+    public function print(Prescription $prescription)
+    {
+        return view('prescriptions.print', compact('prescription'));
+    }
+
+    public function history(Request $request)
+    {
+        $customerId = $request->get('customer_id');
+        if (!$customerId) return '';
+
+        $history = Prescription::where('customer_id', $customerId)
+            ->orderBy('prescribed_at', 'desc')
+            ->get();
+
+        return view('prescriptions.history-list', compact('history'));
+    }
+
     public function show(string $id) { return redirect()->route('prescriptions.index'); }
     public function edit(string $id) { return redirect()->route('prescriptions.index'); }
     public function update(Request $request, string $id) { return redirect()->route('prescriptions.index'); }

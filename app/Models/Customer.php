@@ -28,4 +28,9 @@ class Customer extends Model
         'current_balance',
         'is_active',
     ];
+
+    public function prescriptions()
+    {
+        return $this->hasMany(Prescription::class);
+    }
 }

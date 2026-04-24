@@ -98,5 +98,45 @@
       </div>
     </form>
   </div>
+  
+  <div id="rx-history-container" style="margin-top:24px;"></div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const customerSelect = document.querySelector('select[name="customer_id"]');
+  const historyContainer = document.getElementById('rx-history-container');
+
+  function loadHistory(customerId) {
+    if (!customerId) {
+      historyContainer.innerHTML = '';
+      return;
+    }
+    
+    historyContainer.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3);">Loading history...</div>';
+    
+    fetch(`{{ route('prescriptions.history') }}?customer_id=${customerId}`)
+      .then(response => response.text())
+      .then(html => {
+        historyContainer.innerHTML = html;
+      })
+      .catch(error => {
+        console.error('Error fetching history:', error);
+        historyContainer.innerHTML = '<div style="padding:20px;text-align:center;color:var(--c-red);">Failed to load history.</div>';
+      });
+  }
+
+  if (customerSelect) {
+    // For Select2 compatibility
+    $(customerSelect).on('change', function() {
+      loadHistory(this.value);
+    });
+
+    // Initial load if customer is already selected (e.g. from old input)
+    if (customerSelect.value) {
+      loadHistory(customerSelect.value);
+    }
+  }
+});
+</script>
 @endsection

@@ -10,7 +10,7 @@
   <div class="table-wrap">
     <table class="erp-table erp-datatable">
       <thead>
-        <tr><th>Date</th><th>Customer</th><th>Doctor</th><th>OD (Right)</th><th>OS (Left)</th><th>PD</th><th>Recommendation</th></tr>
+        <tr><th>Date</th><th>Customer</th><th>Doctor</th><th>OD (Right)</th><th>OS (Left)</th><th>PD</th><th>Recommendation</th><th class="text-right">Action</th></tr>
       </thead>
       <tbody>
         @foreach($prescriptions as $rx)
@@ -26,6 +26,9 @@
           </td>
           <td>{{ $rx->pd ?? '—' }}</td>
           <td>{{ $rx->lens_recommendation ?? '—' }}</td>
+          <td class="text-right">
+            <a href="{{ route('prescriptions.print', $rx) }}" target="_blank" class="btn btn-ghost btn-xs">🖨 Print</a>
+          </td>
         </tr>
         @endforeach
       </tbody>

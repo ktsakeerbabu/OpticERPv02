@@ -12,11 +12,10 @@
     <a href="{{ route('sales.index') }}" class="btn btn-ghost btn-sm">◀ Previous</a>
     <a href="{{ route('sales.orders.create') }}" class="btn btn-ghost btn-sm">▶ Next</a>
     <button type="button" onclick="window.print()" class="btn btn-ghost btn-sm">🖨 Print</button>
-    <button type="button" class="btn btn-ghost btn-sm" title="Hold Order" style="color:var(--c-orange);">⏸ Hold</button>
     <button type="button" class="btn btn-ghost btn-sm" style="color:var(--c-red);">✕ Cancel Order</button>
     <button type="button" id="btn-delete-invoice" class="btn btn-ghost btn-sm" style="color:#fff;background:var(--c-red);border-color:var(--c-red);">🗑 Delete Invoice</button>
     <a href="{{ route('sales.history') }}" class="btn btn-ghost btn-sm">🔍 Find</a>
-    <a href="{{ route('prescriptions.index') }}" class="btn btn-ghost btn-sm">📋 History</a>
+    <button type="button" id="btn-history" class="btn btn-ghost btn-sm">📋 History</button>
     <button type="button" id="btn-add-rx" class="btn btn-ghost btn-sm" style="color:var(--c-teal);">👁 Prescription</button>
     <a href="{{ route('sales.orders.create') }}" class="btn btn-ghost btn-sm">🔄 Refresh</a>
   </div>
@@ -41,7 +40,7 @@
       <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);">Customer Info</div>
       <input type="hidden" name="customer_id" id="customer_id">
 
-      <div style="display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:6px;align-items:center;margin-bottom:6px;">
+      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-bottom:6px;">
         <label style="font-size:11px;font-weight:600;color:var(--text-2);white-space:nowrap;">Tel/Mob. No</label>
         <div style="display:flex;gap:4px;">
           <input type="text" id="mobile_number" placeholder="Enter mobile…"
@@ -50,10 +49,10 @@
           <button type="button" id="btn-lookup" style="padding:5px 10px;background:var(--c-primary);color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">Find</button>
           <button type="button" id="btn-new-cust" style="padding:5px 10px;background:var(--bg);color:var(--text-2);border:1.5px solid var(--border);border-radius:6px;font-size:11px;cursor:pointer;white-space:nowrap;">+ New</button>
         </div>
-        <label style="font-size:11px;font-weight:600;color:var(--text-2);white-space:nowrap;">D.O.B</label>
-        <div id="f-dob" style="font-size:12px;padding:5px 6px;background:var(--bg);border-radius:4px;text-align:center;">—</div>
-        <label style="font-size:11px;font-weight:600;color:var(--text-2);">Age:</label>
-        <div id="f-age" style="font-size:12px;padding:5px 6px;background:var(--bg);border-radius:4px;text-align:center;">—</div>
+        <div id="f-age-box" style="display:flex;align-items:center;gap:6px;">
+          <label style="font-size:11px;font-weight:600;color:var(--text-2);">Age:</label>
+          <div id="f-age" style="font-size:12px;padding:5px 6px;background:var(--bg);border-radius:4px;text-align:center;">—</div>
+        </div>
       </div>
 
       <div style="display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center;row-gap:5px;">
@@ -69,13 +68,6 @@
 
         <label style="font-size:11px;font-weight:600;color:var(--text-2);">Remarks</label>
         <input type="text" name="remarks" id="f-remarks" style="font-size:12px;padding:4px 8px;background:var(--bg);border:1.5px solid var(--border);border-radius:4px;outline:none;" onfocus="this.style.borderColor='var(--border-focus)'" onblur="this.style.borderColor='var(--border)'">
-
-        <label style="font-size:11px;font-weight:600;color:var(--text-2);">No. of Fittings</label>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span id="f-fittings" style="font-size:12px;padding:4px 8px;background:var(--bg);border-radius:4px;min-width:30px;">1</span>
-          <label style="font-size:11px;font-weight:600;color:var(--text-2);">Preferred Language</label>
-          <span id="f-lang" style="font-size:12px;padding:4px 8px;background:var(--bg);border-radius:4px;min-width:60px;">—</span>
-        </div>
       </div>
 
       {{-- Job Status --}}
@@ -106,8 +98,8 @@
         <input type="date" name="delivery_date"
           style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;outline:none;">
 
-        <label style="font-weight:600;color:var(--text-2);white-space:nowrap;">Sales Person</label>
-        <select name="employee_id" id="sel-salesperson"
+        <label style="font-weight:600;color:var(--text-2);white-space:nowrap;">Sales Person *</label>
+        <select name="employee_id" id="sel-salesperson" required
           style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;outline:none;">
           <option value="">Select…</option>
           @foreach($salesPersons as $sp)
@@ -434,6 +426,28 @@
   </div>
 </div>
 
+{{-- ════════ CUSTOMER HISTORY MODAL ════════ --}}
+<div id="modal-history" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
+  <div style="background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);width:100%;max-width:800px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:var(--font-display);font-size:15px;font-weight:700;">📋 Customer History</div>
+      <button id="close-history" style="width:30px;height:30px;border-radius:50%;background:var(--bg);border:none;cursor:pointer;font-size:18px;color:var(--text-2);">×</button>
+    </div>
+    <div id="history-modal-body" style="overflow-y:auto;flex:1;"></div>
+  </div>
+</div>
+
+{{-- ════════ RX HISTORY MODAL ════════ --}}
+<div id="modal-rx" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
+  <div style="background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);width:100%;max-width:800px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:var(--font-display);font-size:15px;font-weight:700;">👁 Prescription History</div>
+      <button id="close-rx" style="width:30px;height:30px;border-radius:50%;background:var(--bg);border:none;cursor:pointer;font-size:18px;color:var(--text-2);">×</button>
+    </div>
+    <div id="rx-modal-body" style="overflow-y:auto;flex:1;"></div>
+  </div>
+</div>
+
 {{-- ════════ NEW CUSTOMER MODAL ════════ --}}
 <div id="modal-new-cust" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
   <div style="background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);width:100%;max-width:460px;padding:24px;">
@@ -471,6 +485,24 @@
 
 @push('scripts')
 <script>
+/* ── Prescription Utility ── */
+window.useRx = function(rx) {
+  $('od_sphere').value = rx.od_sphere || '';
+  $('od_cylinder').value = rx.od_cylinder || '';
+  $('od_axis').value = rx.od_axis || '';
+  $('od_add').value = rx.od_add || '';
+  $('os_sphere').value = rx.os_sphere || '';
+  $('os_cylinder').value = rx.os_cylinder || '';
+  $('os_axis').value = rx.os_axis || '';
+  $('os_add').value = rx.os_add || '';
+  $('od_ipd').value = rx.pd || '';
+  $('os_ipd').value = rx.pd || '';
+  $('prescription_id').value = rx.id;
+  $('rx-remark').value = rx.remarks || '';
+  $('rx-autofill-label').textContent = 'Autofilled from ' + rx.prescribed_at;
+  $('modal-rx').style.display = 'none';
+};
+
 (function(){
 'use strict';
 
@@ -727,11 +759,34 @@ $('btn-item-search').addEventListener('click',function(){ selectedRow=null; open
 $('close-item-modal').addEventListener('click',function(){$('modal-item-search').style.display='none';});
 $('item-modal-search').addEventListener('input',function(){renderItemResults(this.value);});
 
+/* ── History & Prescription Buttons ── */
+$('btn-history').addEventListener('click', function() {
+  var cid = $('customer_id').value;
+  if(!cid) { alert('Please select a customer first.'); return; }
+  $('history-modal-body').innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-3);">Loading history...</div>';
+  $('modal-history').style.display = 'flex';
+  fetch(`{{ route('sales.customer-history') }}?customer_id=${cid}`)
+    .then(function(r){return r.text();})
+    .then(function(html){ $('history-modal-body').innerHTML = html; });
+});
+
+$('btn-add-rx').addEventListener('click', function() {
+  var cid = $('customer_id').value;
+  if(!cid) { alert('Please select a customer first.'); return; }
+  $('rx-modal-body').innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-3);">Loading Rx history...</div>';
+  $('modal-rx').style.display = 'flex';
+  fetch(`{{ route('sales.customer-prescriptions') }}?customer_id=${cid}`)
+    .then(function(r){return r.text();})
+    .then(function(html){ $('rx-modal-body').innerHTML = html; });
+});
+
+$('close-history').addEventListener('click', function(){ $('modal-history').style.display='none'; });
+$('close-rx').addEventListener('click', function(){ $('modal-rx').style.display='none'; });
+
 /* ── Customer Lookup ── */
 function fillCustomer(c, rxList){
   $('customer_id').value=c.id||'';
   setText('f-name', c.name||'—');
-  setText('f-dob', c.dob||'—');
   var bd=c.dob?new Date(c.dob):null;
   var age='—';
   if(bd){ var now=new Date(); age=(now.getFullYear()-bd.getFullYear()-(now<new Date(now.getFullYear(),bd.getMonth(),bd.getDate())?1:0))+' yrs'; }
@@ -739,8 +794,6 @@ function fillCustomer(c, rxList){
   setText('f-acno', c.code||'—');
   setText('f-address', [c.address_line1,c.city,c.country].filter(Boolean).join(', ')||'—');
   setText('f-email', c.email||'—');
-  setText('f-fittings', c.number_of_fittings||'1');
-  setText('f-lang', c.preferred_language||'—');
 
   // Fill prescription dropdown
   currentRxList=rxList||[];
@@ -862,7 +915,13 @@ $('sale-form').addEventListener('submit',function(e){
   if(!hasItem){ e.preventDefault(); alert('Please add at least one item.'); }
 });
 
-recalc();
+/* ── Init ── */
+  @if(isset($selectedCustomer))
+    fillCustomer({!! json_encode($selectedCustomer) !!}, {!! json_encode($selectedCustomer->prescriptions) !!});
+    $('mobile_number').value = '{{ $selectedCustomer->phone }}';
+  @endif
+
+  recalc();
 })();
 </script>
 @endpush

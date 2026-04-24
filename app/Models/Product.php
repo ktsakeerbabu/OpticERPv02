@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Product extends Model
 {
     protected $fillable = [
-        'product_category_id', 'brand_id', 'supplier_id', 'sku', 'barcode', 'name', 'type',
+        'product_category_id', 'brand_id', 'supplier_id', 'sku', 'barcode', 'name', 'name_ar', 'type',
         'model', 'color', 'size', 'min_stock_alert',
         'purchase_price', 'selling_price', 'tax_percent', 'is_active',
     ];

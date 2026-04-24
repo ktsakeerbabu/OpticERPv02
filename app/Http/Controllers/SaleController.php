@@ -47,7 +47,7 @@ class SaleController extends Controller
     }
 
     // ── Create Sales Order ───────────────────────────────────────
-    public function createOrder(): View
+    public function createOrder(Request $request): View
     {
         $branches      = Branch::where('is_active', true)->orderBy('name')->get();
         $customers     = Customer::where('is_active', true)->orderBy('name')->get();
@@ -55,7 +55,13 @@ class SaleController extends Controller
         $optometrists  = Employee::active()->where(function($q){ $q->where('designation','optometrist')->orWhere('role','optometrist'); })->orderBy('name')->get();
         $technicians   = Employee::active()->orderBy('name')->get();
         $products      = Product::where('is_active', true)->with('category','brand')->orderBy('name')->get();
-        return view('sales.create-order', compact('branches','customers','salesPersons','optometrists','technicians','products'));
+        
+        $selectedCustomer = null;
+        if ($request->has('customer')) {
+            $selectedCustomer = Customer::with('prescriptions')->find($request->customer);
+        }
+
+        return view('sales.create-order', compact('branches','customers','salesPersons','optometrists','technicians','products', 'selectedCustomer'));
     }
 
     // ── Store Sales Order ────────────────────────────────────────
@@ -66,7 +72,7 @@ class SaleController extends Controller
             'customer_id'      => ['nullable','exists:customers,id'],
             'invoice_date'     => ['required','date'],
             'delivery_date'    => ['nullable','date'],
-            'employee_id'      => ['nullable','exists:employees,id'],
+            'employee_id'      => ['required','exists:employees,id'],
             'optometrist_id'   => ['nullable','exists:employees,id'],
             'technician_id'    => ['nullable','exists:employees,id'],
             'prescription_id'  => ['nullable','exists:prescriptions,id'],
@@ -306,6 +312,31 @@ class SaleController extends Controller
             ]);
         }
         return redirect()->route('sales.orders.show', $sale)->with('success','Order '.$invoiceNo.' saved.');
+    }
+
+    public function customerHistory(Request $request)
+    {
+        $customerId = $request->get('customer_id');
+        if (!$customerId) return '';
+
+        $sales = Sale::where('customer_id', $customerId)
+            ->with('branch')
+            ->orderBy('invoice_date', 'desc')
+            ->get();
+
+        return view('sales.partials.customer-history', compact('sales'));
+    }
+
+    public function customerPrescriptions(Request $request)
+    {
+        $customerId = $request->get('customer_id');
+        if (!$customerId) return '';
+
+        $prescriptions = Prescription::where('customer_id', $customerId)
+            ->orderBy('prescribed_at', 'desc')
+            ->get();
+
+        return view('sales.partials.customer-prescriptions', compact('prescriptions'));
     }
 
     // ── Show ─────────────────────────────────────────────────────

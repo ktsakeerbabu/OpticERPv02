@@ -12,12 +12,20 @@
     <form method="post" action="{{ route('products.store') }}">
       @csrf
 
-      <div class="section-title">Product Details</div>
       <div class="input-group">
         <div class="field">
-          <label>Product Name *</label>
+          <label>Product Name (English) *</label>
           <input type="text" name="name" id="product-name" value="{{ old('name') }}" placeholder="e.g. Ray-Ban Aviator" required>
         </div>
+        <div class="field">
+          <label>Product Name (Arabic)</label>
+          <div style="display:flex;gap:4px;">
+            <input type="text" name="name_ar" id="product-name-ar" value="{{ old('name_ar') }}" placeholder="الاسم بالعربية" dir="rtl" style="flex:1;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-translate" title="Auto-translate from English">🌐</button>
+          </div>
+        </div>
+      </div>
+      <div class="input-group">
         <div class="field">
           <label>SKU *</label>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -158,6 +166,27 @@ function applySkuAuto() {
 document.getElementById('btn-generate-sku').addEventListener('click', function() {
     const name = document.getElementById('product-name').value;
     document.getElementById('sku-input').value = buildSkuFromName(name);
+});
+
+document.getElementById('btn-translate').addEventListener('click', function() {
+    const name = document.getElementById('product-name').value;
+    if (!name) return alert('Enter English name first');
+    
+    this.disabled = true;
+    this.textContent = '...';
+    
+    fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(name)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data && data[0] && data[0][0]) {
+                document.getElementById('product-name-ar').value = data[0][0][0];
+            }
+        })
+        .catch(err => console.error(err))
+        .finally(() => {
+            this.disabled = false;
+            this.textContent = '🌐';
+        });
 });
 document.getElementById('product-name').addEventListener('input', function() {
     if (document.getElementById('auto-sku-toggle').checked) {

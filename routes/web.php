@@ -85,7 +85,7 @@ Route::middleware('auth')->group(function () {
     Route::get('customers/search-products',  [\App\Http\Controllers\CustomerController::class,'searchProducts'])->name('products.search');
 
     // Products / Inventory
-    Route::resource('products',          \App\Http\Controllers\ProductController::class)->only(['index','create','store','destroy']);
+    Route::resource('products',          \App\Http\Controllers\ProductController::class)->only(['index','create','store','edit','update','destroy']);
     Route::resource('product-categories',\App\Http\Controllers\ProductCategoryController::class)->only(['index','store']);
     Route::resource('brands',            \App\Http\Controllers\BrandController::class)->only(['index','store']);
 
@@ -99,6 +99,8 @@ Route::middleware('auth')->group(function () {
 
     // Prescriptions
     Route::resource('prescriptions', \App\Http\Controllers\PrescriptionController::class)->only(['index','create','store']);
+    Route::get('prescriptions/{prescription}/print', [\App\Http\Controllers\PrescriptionController::class, 'print'])->name('prescriptions.print');
+    Route::get('prescriptions/history', [\App\Http\Controllers\PrescriptionController::class, 'history'])->name('prescriptions.history');
     Route::get('prescriptions/pd-measurements',    fn() => view('prescriptions.pd-measurements'))->name('prescriptions.pd-measurements');
     Route::get('prescriptions/lens-recommendations',fn() => view('prescriptions.lens-recommendations'))->name('prescriptions.lens-recommendations');
 
@@ -110,6 +112,8 @@ Route::middleware('auth')->group(function () {
 
     // Sales / POS
     Route::get('sales/pos',                [\App\Http\Controllers\SaleController::class,'pos'])->name('sales.pos');
+    Route::get('sales/customer-history',   [\App\Http\Controllers\SaleController::class,'customerHistory'])->name('sales.customer-history');
+    Route::get('sales/customer-prescriptions', [\App\Http\Controllers\SaleController::class,'customerPrescriptions'])->name('sales.customer-prescriptions');
     Route::get('sales/history',            [\App\Http\Controllers\SaleController::class,'history'])->name('sales.history');
     Route::get('sales/delivery',           [\App\Http\Controllers\SaleController::class,'delivery'])->name('sales.delivery');
     Route::get('sales/returns',            [\App\Http\Controllers\SaleController::class,'returns'])->name('sales.returns');
