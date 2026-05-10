@@ -11,6 +11,7 @@
       ['Currency','settings.currency','💱'],
       ['Tax','settings.tax','📊'],
       ['Invoices','settings.invoices','🧾'],
+      ['Barcode Labels','barcode.setup','🔖'],
       ['Backup','settings.backup','💾'],
       ['Logs','settings.logs','📋'],
     ] as [$label,$route,$icon])

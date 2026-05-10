@@ -50,6 +50,11 @@
             <div style="display:flex;gap:5px;">
               <a href="{{ route('user-rights.edit', $e->id) }}" class="btn btn-ghost btn-sm" title="Manage Rights">🛡️ Rights</a>
               <a href="{{ route('employees.edit', $e->id) }}" class="btn btn-ghost btn-sm">Edit</a>
+              <form method="POST" action="{{ route('employees.destroy', $e->id) }}" onsubmit="return confirm('Are you sure you want to delete this employee?');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-red btn-sm">Delete</button>
+              </form>
             </div>
           </td>
         </tr>

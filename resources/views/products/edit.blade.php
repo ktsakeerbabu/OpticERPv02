@@ -43,17 +43,6 @@
             <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('barcode-input').value = Math.floor(Math.random() * 899999999999 + 100000000000)" style="padding:0 8px;font-size:16px;" title="Auto Generate">↻</button>
           </div>
         </div>
-        <div class="field">
-          <label>Type *</label>
-          <select name="type">
-            <option value="frame"         @selected(old('type', $product->type)=='frame')>👓 Frame</option>
-            <option value="lens"          @selected(old('type', $product->type)=='lens')>🔬 Lens</option>
-            <option value="contact_lens"  @selected(old('type', $product->type)=='contact_lens')>👁 Contact Lens</option>
-            <option value="reading_glasses" @selected(old('type', $product->type)=='reading_glasses')>🔭 Reading Glasses</option>
-            <option value="accessory"     @selected(old('type', $product->type)=='accessory')>🎒 Accessory</option>
-            <option value="other"         @selected(old('type', $product->type)=='other')>📦 Other</option>
-          </select>
-        </div>
       </div>
       <div class="input-group">
         <div class="field">

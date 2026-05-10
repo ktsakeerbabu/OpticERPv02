@@ -8,7 +8,8 @@
     <div class="page-sub">Invoice: {{ $purchase->invoice_no ?: '—' }}</div>
   </div>
   <div style="display:flex;gap:8px;">
-    <a href="{{ route('purchases.edit',$purchase) }}" class="btn btn-primary">Edit</a>
+    <button type="button" class="btn btn-primary" onclick="openPurchaseBarcodeModal({{ $purchase->id }})">🔖 Print Barcodes</button>
+    <a href="{{ route('purchases.edit',$purchase) }}" class="btn btn-ghost">Edit</a>
     <a href="{{ route('purchases.index') }}" class="btn btn-ghost">Back</a>
   </div>
 </div>
@@ -39,3 +40,5 @@
   </div>
 </div>
 @endsection
+
+@include('purchases.partials.barcode-modal')

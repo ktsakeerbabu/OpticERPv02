@@ -10,7 +10,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call([
+            OpticalErpSeeder::class,
+            ChartOfAccountsSeeder::class,
+        ]);
+
         // Default admin user
+        $branch = \App\Models\Branch::first();
         $admin = User::firstOrCreate(
             ['email' => 'admin@optical.com'],
             [
@@ -18,14 +24,9 @@ class DatabaseSeeder extends Seeder
                 'username' => 'admin',
                 'email' => 'admin@optical.com', 
                 'password' => Hash::make('password'),
-                'branch_id' => 1
+                'branch_id' => $branch->id
             ]
         );
-
-        $this->call([
-            OpticalErpSeeder::class,
-            ChartOfAccountsSeeder::class,
-        ]);
 
         // Seed sample employees and create corresponding users
         $branches = \App\Models\Branch::all();

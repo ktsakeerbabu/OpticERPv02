@@ -195,6 +195,7 @@ Route::middleware('auth')->group(function () {
     // Purchases
     Route::get('purchases/last-rate', [\App\Http\Controllers\PurchaseController::class, 'getLastRate'])->name('purchases.last-rate');
     Route::get('purchases/search', [\App\Http\Controllers\PurchaseController::class, 'search'])->name('purchases.search');
+    Route::get('purchases/{purchase}/items', [\App\Http\Controllers\PurchaseController::class, 'getItems'])->name('purchases.items');
     Route::resource('purchases', \App\Http\Controllers\PurchaseController::class)->only(['index','create','store','show','edit','update']);
 
     // Accounting
@@ -214,12 +215,16 @@ Route::middleware('auth')->group(function () {
     Route::get('branches/stock',    fn() => view('branches.stock'))->name('branches.stock');
     Route::get('branches/transfer', fn() => view('branches.transfer'))->name('branches.transfer');
 
-    // Barcode
-    Route::get('barcode/setup', [\App\Http\Controllers\BarcodeSettingController::class, 'index'])->name('barcode.setup');
-    Route::post('barcode/settings', [\App\Http\Controllers\BarcodeSettingController::class, 'store'])->name('barcode-settings.store');
+     // Barcode
+    Route::get('barcode/setup', [\App\Http\Controllers\BarcodeController::class, 'index'])->name('barcode.setup');
+    Route::post('barcode/setup', [\App\Http\Controllers\BarcodeController::class, 'store'])->name('barcode.setup.store');
+    Route::put('barcode/setup/{barcodeLabel}', [\App\Http\Controllers\BarcodeController::class, 'update'])->name('barcode.setup.update');
+    Route::delete('barcode/setup/{barcodeLabel}', [\App\Http\Controllers\BarcodeController::class, 'destroy'])->name('barcode.setup.destroy');
+    Route::get('barcode/preview/{barcodeLabel}', [\App\Http\Controllers\BarcodeController::class, 'preview'])->name('barcode.preview');
+    Route::get('barcode/print/{id}', [\App\Http\Controllers\BarcodeController::class, 'print'])->name('barcode.print');
     Route::get('barcode/generate', fn() => view('barcode.index',['title'=>'Generate Barcode']))->name('barcode.generate');
-    Route::get('barcode/print',    fn() => view('barcode.index',['title'=>'Print Barcode Label']))->name('barcode.print');
     Route::get('barcode/check',    fn() => view('barcode.index',['title'=>'Barcode Inventory Check']))->name('barcode.check');
+
 
     // Notifications
     Route::get('notifications/whatsapp',fn() => view('notifications.index',['title'=>'WhatsApp']))->name('notifications.whatsapp');

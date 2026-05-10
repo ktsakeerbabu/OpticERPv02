@@ -21,6 +21,7 @@
           <td>
             <a class="btn btn-ghost btn-sm" href="{{ route('purchases.show',$p) }}">View</a>
             <a class="btn btn-ghost btn-sm" href="{{ route('purchases.edit',$p) }}">Edit</a>
+            <button class="btn btn-ghost btn-sm" onclick="openPurchaseBarcodeModal({{ $p->id }})" title="Print Barcodes">🔖</button>
           </td>
         </tr>
         @endforeach
@@ -30,3 +31,5 @@
   <div style="padding:16px;">{{ $purchases->links() }}</div>
 </div>
 @endsection
+
+@include('purchases.partials.barcode-modal')

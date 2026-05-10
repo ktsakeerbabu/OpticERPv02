@@ -19,6 +19,16 @@ class PurchaseController extends Controller
         return view('purchases.index', compact('purchases'));
     }
 
+    public function getItems(Purchase $purchase)
+    {
+        $items = $purchase->items()->with('product')->get();
+        $labels = \App\Models\BarcodeLabel::all();
+        return response()->json([
+            'items' => $items,
+            'labels' => $labels
+        ]);
+    }
+
     public function create()
     {
         $branches = Branch::where('is_active', true)->orderBy('name')->get();

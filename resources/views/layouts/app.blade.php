@@ -290,8 +290,6 @@ img{display:block;max-width:100%;}
     </div>
 
     <nav class="sidebar-nav">
-      <div class="nav-section"><div class="nav-section-label">Main</div></div>
-
       <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
         <div class="nav-icon">🏠</div><span class="nav-label">Dashboard</span>
       </a>
@@ -307,27 +305,28 @@ img{display:block;max-width:100%;}
       <a href="{{ route('customers.index') }}" class="nav-item {{ request()->routeIs('customers.*') ? 'active' : '' }}">
         <div class="nav-icon">👥</div><span class="nav-label">Customers</span>
       </a>
+      <a href="{{ route('prescriptions.index') }}" class="nav-item {{ request()->routeIs('prescriptions.*') ? 'active' : '' }}">
+        <div class="nav-icon">📋</div><span class="nav-label">Prescriptions</span>
+      </a>
 
-      <div class="nav-section" style="margin-top:8px;"><div class="nav-section-label">Inventory</div></div>
-      <a href="{{ route('products.index') }}" class="nav-item {{ request()->routeIs('products.*') ? 'active' : '' }}">
-        <div class="nav-icon">👓</div><span class="nav-label">Products</span>
-      </a>
-      <a href="{{ route('purchases.index') }}" class="nav-item {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
-        <div class="nav-icon">📦</div><span class="nav-label">Purchases</span>
-      </a>
-      <a href="{{ route('suppliers.index') }}" class="nav-item {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-        <div class="nav-icon">🏭</div><span class="nav-label">Suppliers</span>
-      </a>
-      <a href="{{ route('inventory.adjustments') }}" class="nav-item {{ request()->routeIs('inventory.adjustments') ? 'active' : '' }}">
-        <div class="nav-icon">⚖️</div><span class="nav-label">Stock Adjustments</span>
-      </a>
-      
-      <div class="nav-item-dropdown">
-        <div class="nav-item {{ request()->routeIs('inventory.transfers.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
-          <div class="nav-icon">🔁</div><span class="nav-label">Stock Transfers</span>
+      <div class="nav-item-dropdown" style="margin-top:16px;">
+        <div class="nav-item {{ request()->routeIs('products.*') || request()->routeIs('purchases.*') || request()->routeIs('suppliers.*') || request()->routeIs('inventory.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+          <div class="nav-icon">👓</div><span class="nav-label">Inventory</span>
           <span style="margin-left:auto;font-size:10px;">▼</span>
         </div>
-        <div class="nav-dropdown-content {{ request()->routeIs('inventory.transfers.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+        <div class="nav-dropdown-content {{ request()->routeIs('products.*') || request()->routeIs('purchases.*') || request()->routeIs('suppliers.*') || request()->routeIs('inventory.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+          <a href="{{ route('products.index') }}" class="nav-item {{ request()->routeIs('products.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">👓</div><span class="nav-label">Products</span>
+          </a>
+          <a href="{{ route('purchases.index') }}" class="nav-item {{ request()->routeIs('purchases.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📦</div><span class="nav-label">Purchases</span>
+          </a>
+          <a href="{{ route('suppliers.index') }}" class="nav-item {{ request()->routeIs('suppliers.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🏭</div><span class="nav-label">Suppliers</span>
+          </a>
+          <a href="{{ route('inventory.adjustments') }}" class="nav-item {{ request()->routeIs('inventory.adjustments') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">⚖️</div><span class="nav-label">Stock Adjustments</span>
+          </a>
           <a href="{{ route('inventory.transfers.create_out') }}" class="nav-item {{ request()->routeIs('inventory.transfers.create_out') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">📤</div><span class="nav-label">Transfer OUT</span>
           </a>
@@ -340,29 +339,32 @@ img{display:block;max-width:100%;}
         </div>
       </div>
 
-      <div class="nav-section" style="margin-top:8px;"><div class="nav-section-label">Clinical</div></div>
-      <a href="{{ route('prescriptions.index') }}" class="nav-item {{ request()->routeIs('prescriptions.*') ? 'active' : '' }}">
-        <div class="nav-icon">📋</div><span class="nav-label">Prescriptions</span>
-      </a>
-      <a href="{{ route('sales.returns') }}" class="nav-item {{ request()->routeIs('sales.returns*') ? 'active' : '' }}">
-        <div class="nav-icon">↩</div><span class="nav-label">Sales Returns</span>
-      </a>
-      <a href="{{ route('reports.pending-orders') }}" class="nav-item {{ request()->routeIs('reports.pending-orders') ? 'active' : '' }}">
-        <div class="nav-icon">⏳</div><span class="nav-label">Pending Orders</span>
-      </a>
-      <a href="{{ route('lab-jobs.index') }}" class="nav-item {{ request()->routeIs('lab-jobs.*') ? 'active' : '' }}">
-        <div class="nav-icon">🔬</div><span class="nav-label">Lab Jobs</span>
-        @php $pendingLab = \App\Models\LabJob::whereNot('status','delivered')->count(); @endphp
-        @if($pendingLab > 0)<span class="nav-badge">{{ $pendingLab }}</span>@endif
-      </a>
-
-      <div class="nav-section" style="margin-top:8px;"><div class="nav-section-label">Reports</div></div>
-      <div class="nav-item-dropdown">
-        <div class="nav-item {{ request()->is('reports/sales*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
-          <div class="nav-icon">📊</div><span class="nav-label">Sales Reports</span>
+      <div class="nav-item-dropdown" style="margin-top:8px;">
+        <div class="nav-item {{ request()->routeIs('sales.returns*') || request()->routeIs('reports.pending-orders') || request()->routeIs('lab-jobs.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+          <div class="nav-icon">🔬</div><span class="nav-label">Clinical</span>
           <span style="margin-left:auto;font-size:10px;">▼</span>
         </div>
-        <div class="nav-dropdown-content {{ request()->is('reports/sales*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+        <div class="nav-dropdown-content {{ request()->routeIs('sales.returns*') || request()->routeIs('reports.pending-orders') || request()->routeIs('lab-jobs.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+          <a href="{{ route('sales.returns') }}" class="nav-item {{ request()->routeIs('sales.returns*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">↩</div><span class="nav-label">Sales Returns</span>
+          </a>
+          <a href="{{ route('reports.pending-orders') }}" class="nav-item {{ request()->routeIs('reports.pending-orders') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">⏳</div><span class="nav-label">Pending Orders</span>
+          </a>
+          <a href="{{ route('lab-jobs.index') }}" class="nav-item {{ request()->routeIs('lab-jobs.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🔬</div><span class="nav-label">Lab Jobs</span>
+            @php $pendingLab = \App\Models\LabJob::whereNot('status','delivered')->count(); @endphp
+            @if($pendingLab > 0)<span class="nav-badge">{{ $pendingLab }}</span>@endif
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-item-dropdown" style="margin-top:8px;">
+        <div class="nav-item {{ request()->is('reports*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+          <div class="nav-icon">📊</div><span class="nav-label">Reports</span>
+          <span style="margin-left:auto;font-size:10px;">▼</span>
+        </div>
+        <div class="nav-dropdown-content {{ request()->is('reports*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
           <a href="{{ route('reports.sales.register') }}" class="nav-item {{ request()->routeIs('reports.sales.register') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">•</div><span class="nav-label">Sales Register</span>
           </a>
@@ -390,66 +392,80 @@ img{display:block;max-width:100%;}
           <a href="{{ route('reports.sales.categories') }}" class="nav-item {{ request()->routeIs('reports.sales.categories') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">•</div><span class="nav-label">Sales Categories Report</span>
           </a>
+          <a href="{{ route('reports.daily-sales') }}" class="nav-item {{ request()->routeIs('reports.daily-sales') || request()->routeIs('reports.monthly-sales') || request()->routeIs('reports.product-sales') || request()->routeIs('reports.customer-purchases') || request()->routeIs('reports.profit') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📈</div><span class="nav-label">Other Reports</span>
+          </a>
+          <a href="{{ route('reports.stock-detailed') }}" class="nav-item {{ request()->routeIs('reports.stock-detailed') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📦</div><span class="nav-label">Stock Report</span>
+          </a>
+          <a href="{{ route('reports.purchases') }}" class="nav-item {{ request()->routeIs('reports.purchases') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🧾</div><span class="nav-label">Purchase Report</span>
+          </a>
+          <a href="{{ route('reports.vendor-balance') }}" class="nav-item {{ request()->routeIs('reports.vendor-balance') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">👤</div><span class="nav-label">Vendor Balance</span>
+          </a>
+          <a href="{{ route('reports.vendor-ledger') }}" class="nav-item {{ request()->routeIs('reports.vendor-ledger') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📒</div><span class="nav-label">Vendor Ledger</span>
+          </a>
+          <a href="{{ route('reports.profit-loss') }}" class="nav-item {{ request()->routeIs('reports.profit-loss') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📈</div><span class="nav-label">Profit &amp; Loss</span>
+          </a>
+          <a href="{{ route('reports.balance-sheet') }}" class="nav-item {{ request()->routeIs('reports.balance-sheet') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">⚖️</div><span class="nav-label">Balance Sheet</span>
+          </a>
         </div>
       </div>
-      <a href="{{ route('reports.daily-sales') }}" class="nav-item {{ request()->routeIs('reports.daily-sales') || request()->routeIs('reports.monthly-sales') || request()->routeIs('reports.product-sales') || request()->routeIs('reports.customer-purchases') || request()->routeIs('reports.stock') || request()->routeIs('reports.stock-detailed') || request()->routeIs('reports.low-stock') || request()->routeIs('reports.purchases') || request()->routeIs('reports.profit') ? 'active' : '' }}">
-        <div class="nav-icon">📈</div><span class="nav-label">Other Reports</span>
-      </a>
-      <a href="{{ route('reports.stock-detailed') }}" class="nav-item {{ request()->routeIs('reports.stock-detailed') ? 'active' : '' }}">
-        <div class="nav-icon">📦</div><span class="nav-label">Stock Report</span>
-      </a>
-      <a href="{{ route('reports.purchases') }}" class="nav-item {{ request()->routeIs('reports.purchases') ? 'active' : '' }}">
-        <div class="nav-icon">🧾</div><span class="nav-label">Purchase Report</span>
-      </a>
-      <a href="{{ route('reports.vendor-balance') }}" class="nav-item {{ request()->routeIs('reports.vendor-balance') ? 'active' : '' }}">
-        <div class="nav-icon">👤</div><span class="nav-label">Vendor Balance</span>
-      </a>
-      <a href="{{ route('reports.vendor-ledger') }}" class="nav-item {{ request()->routeIs('reports.vendor-ledger') ? 'active' : '' }}">
-        <div class="nav-icon">📒</div><span class="nav-label">Vendor Ledger</span>
-      </a>
-      <a href="{{ route('expenses.index') }}" class="nav-item {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
-        <div class="nav-icon">💸</div><span class="nav-label">Expenses</span>
-      </a>
-      <a href="{{ route('payment-vouchers.index') }}" class="nav-item {{ request()->routeIs('payment-vouchers.*') ? 'active' : '' }}">
-        <div class="nav-icon">📑</div><span class="nav-label">Payment Vouchers</span>
-      </a>
 
-      <div class="nav-section" style="margin-top:8px;"><div class="nav-section-label">Accounting</div></div>
-      <a href="{{ route('accounts.chart') }}" class="nav-item {{ request()->routeIs('accounts.chart') ? 'active' : '' }}">
-        <div class="nav-icon">📊</div><span class="nav-label">Chart of Accounts</span>
-      </a>
-      <a href="{{ route('accounts.index') }}" class="nav-item {{ request()->routeIs('accounts.index') && !request()->routeIs('accounts.chart') ? 'active' : '' }}">
-        <div class="nav-icon">📂</div><span class="nav-label">Ledger Accounts</span>
-      </a>
-      <a href="{{ route('accounts.journal-entries') }}" class="nav-item {{ request()->routeIs('accounts.journal-entries') ? 'active' : '' }}">
-        <div class="nav-icon">📝</div><span class="nav-label">Journal Entries</span>
-      </a>
-      <a href="{{ route('accounts.banks') }}" class="nav-item {{ request()->routeIs('accounts.banks') ? 'active' : '' }}">
-        <div class="nav-icon">🏦</div><span class="nav-label">Bank & Cash</span>
-      </a>
-      <a href="{{ route('reports.profit-loss') }}" class="nav-item {{ request()->routeIs('reports.profit-loss') ? 'active' : '' }}">
-        <div class="nav-icon">📈</div><span class="nav-label">Profit &amp; Loss</span>
-      </a>
-      <a href="{{ route('reports.balance-sheet') }}" class="nav-item {{ request()->routeIs('reports.balance-sheet') ? 'active' : '' }}">
-        <div class="nav-icon">⚖️</div><span class="nav-label">Balance Sheet</span>
-      </a>
-      <a href="{{ route('card-reconciliations.index') }}" class="nav-item {{ request()->routeIs('card-reconciliations.*') || request()->routeIs('accounts.bank-reconciliation') ? 'active' : '' }}">
-        <div class="nav-icon">💳</div><span class="nav-label">Card Reconciliation</span>
-      </a>
+      <div class="nav-item-dropdown" style="margin-top:8px;">
+        <div class="nav-item {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('card-reconciliations.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+          <div class="nav-icon">📊</div><span class="nav-label">Accounting</span>
+          <span style="margin-left:auto;font-size:10px;">▼</span>
+        </div>
+        <div class="nav-dropdown-content {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('card-reconciliations.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+          <a href="{{ route('accounts.chart') }}" class="nav-item {{ request()->routeIs('accounts.chart') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📊</div><span class="nav-label">Chart of Accounts</span>
+          </a>
+          <a href="{{ route('accounts.index') }}" class="nav-item {{ request()->routeIs('accounts.index') && !request()->routeIs('accounts.chart') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📂</div><span class="nav-label">Ledger Accounts</span>
+          </a>
+          <a href="{{ route('accounts.journal-entries') }}" class="nav-item {{ request()->routeIs('accounts.journal-entries') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📝</div><span class="nav-label">Journal Entries</span>
+          </a>
+          <a href="{{ route('accounts.banks') }}" class="nav-item {{ request()->routeIs('accounts.banks') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🏦</div><span class="nav-label">Bank & Cash</span>
+          </a>
+          <a href="{{ route('card-reconciliations.index') }}" class="nav-item {{ request()->routeIs('card-reconciliations.*') || request()->routeIs('accounts.bank-reconciliation') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">💳</div><span class="nav-label">Card Reconciliation</span>
+          </a>
+          <a href="{{ route('expenses.index') }}" class="nav-item {{ request()->routeIs('expenses.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">💸</div><span class="nav-label">Expenses</span>
+          </a>
+          <a href="{{ route('payment-vouchers.index') }}" class="nav-item {{ request()->routeIs('payment-vouchers.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📑</div><span class="nav-label">Payment Vouchers</span>
+          </a>
+        </div>
+      </div>
 
-      <div class="nav-section" style="margin-top:8px;"><div class="nav-section-label">System</div></div>
-      <a href="{{ route('employees.index') }}" class="nav-item {{ request()->routeIs('employees.*') ? 'active' : '' }}">
-        <div class="nav-icon">👔</div><span class="nav-label">Employees</span>
-      </a>
-      <a href="{{ route('branches.index') }}" class="nav-item {{ request()->routeIs('branches.*') ? 'active' : '' }}">
-        <div class="nav-icon">🏢</div><span class="nav-label">Branches</span>
-      </a>
-      <a href="{{ route('settings.company') }}" class="nav-item {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-        <div class="nav-icon">⚙️</div><span class="nav-label">Settings</span>
-      </a>
-      <a href="{{ route('barcode.setup') }}" class="nav-item {{ request()->routeIs('barcode.setup') ? 'active' : '' }}">
-        <div class="nav-icon">🏷️</div><span class="nav-label">Barcode Settings</span>
-      </a>
+      <div class="nav-item-dropdown" style="margin-top:8px;">
+        <div class="nav-item {{ request()->routeIs('employees.*') || request()->routeIs('branches.*') || request()->routeIs('settings.*') || request()->routeIs('barcode.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+          <div class="nav-icon">⚙️</div><span class="nav-label">System</span>
+          <span style="margin-left:auto;font-size:10px;">▼</span>
+        </div>
+        <div class="nav-dropdown-content {{ request()->routeIs('employees.*') || request()->routeIs('branches.*') || request()->routeIs('settings.*') || request()->routeIs('barcode.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+          <a href="{{ route('employees.index') }}" class="nav-item {{ request()->routeIs('employees.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">👔</div><span class="nav-label">Employees</span>
+          </a>
+          <a href="{{ route('branches.index') }}" class="nav-item {{ request()->routeIs('branches.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🏢</div><span class="nav-label">Branches</span>
+          </a>
+          <a href="{{ route('settings.company') }}" class="nav-item {{ request()->routeIs('settings.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">⚙️</div><span class="nav-label">Settings</span>
+          </a>
+          <a href="{{ route('barcode.setup') }}" class="nav-item {{ request()->routeIs('barcode.setup') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🏷️</div><span class="nav-label">Barcode Setup</span>
+          </a>
+        </div>
+      </div>
     </nav>
 
     <div class="sidebar-footer">
