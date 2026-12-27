@@ -1,10 +1,22 @@
 <?php
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AuthController;
 
 Route::get('/login',  [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('/logout',[AuthController::class, 'logout'])->name('logout');
+
+// Serve uploaded public-disk files even when the hosting environment cannot create
+// Laravel's public/storage symbolic link (common on Windows/shared hosting).
+Route::get('/media/{path}', function (string $path) {
+    $disk = Storage::disk('public');
+    abort_unless($disk->exists($path), 404);
+
+    return response()->file($disk->path($path), [
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('path', '.*')->name('public.media');
 
 Route::middleware('auth')->group(function () {
 
@@ -77,6 +89,8 @@ Route::middleware('auth')->group(function () {
 
     // Customers
     Route::resource('customers', \App\Http\Controllers\CustomerController::class)->only(['index','create','store']);
+    Route::get('customers/{customer}/ledger', [\App\Http\Controllers\PartyAccountingController::class,'customerLedger'])->name('party.customer.ledger');
+    Route::get('customers/{id}/ledger/export', [\App\Http\Controllers\PartyAccountingController::class,'export'])->defaults('type','customer')->name('party.customer.export');
     Route::get('customers/purchase-history', [\App\Http\Controllers\CustomerController::class,'purchaseHistory'])->name('customers.purchase-history');
     Route::get('customers/balance',          [\App\Http\Controllers\CustomerController::class,'balance'])->name('customers.balance');
     Route::get('customers/reminders',        [\App\Http\Controllers\CustomerController::class,'reminders'])->name('customers.reminders');
@@ -85,6 +99,8 @@ Route::middleware('auth')->group(function () {
     Route::get('customers/search-products',  [\App\Http\Controllers\CustomerController::class,'searchProducts'])->name('products.search');
 
     // Products / Inventory
+      Route::get('products/import-template', [\App\Http\Controllers\ProductController::class, 'downloadImportTemplate'])->name('products.import-template');
+      Route::post('products/import-csv', [\App\Http\Controllers\ProductController::class, 'importCsv'])->name('products.import-csv');
     Route::resource('products',          \App\Http\Controllers\ProductController::class)->only(['index','create','store','edit','update','destroy']);
     Route::resource('product-categories',\App\Http\Controllers\ProductCategoryController::class)->only(['index','store']);
     Route::resource('brands',            \App\Http\Controllers\BrandController::class)->only(['index','store']);
@@ -151,11 +167,16 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/profit',            [\App\Http\Controllers\ReportController::class,'profit'])->name('reports.profit');
     Route::get('reports/pending-orders',    [\App\Http\Controllers\ReportController::class,'pendingOrders'])->name('reports.pending-orders');
     Route::get('reports/sales-returns',     [\App\Http\Controllers\ReportController::class,'salesReturns'])->name('reports.sales-returns');
+    Route::get('financial-reports/{report}/export', [\App\Http\Controllers\FinancialReportController::class,'export'])->name('financial-reports.export');
+    Route::get('financial-reports/{report}/print', [\App\Http\Controllers\FinancialReportController::class,'print'])->name('financial-reports.print');
+    Route::get('financial-reports/{report}', [\App\Http\Controllers\FinancialReportController::class,'index'])->name('financial-reports.show');
 
     // Sales Reports (New)
     Route::prefix('reports/sales')->name('reports.sales.')->group(function () {
         Route::get('/register',        [\App\Http\Controllers\SalesReportController::class, 'register'])->name('register');
-        Route::get('/summary',         [\App\Http\Controllers\SalesReportController::class, 'summary'])->name('summary');
+        Route::get('/daily-details',   [\App\Http\Controllers\SalesReportController::class, 'dailyDetails'])->name('daily-details');
+        // Sales Summary uses the compact sales-and-collection report layout.
+        Route::get('/summary',         [\App\Http\Controllers\ReportController::class, 'dailySales'])->name('summary');
         Route::get('/items',           [\App\Http\Controllers\SalesReportController::class, 'items'])->name('items');
         Route::get('/collections',     [\App\Http\Controllers\SalesReportController::class, 'collections'])->name('collections');
         Route::get('/outstanding',     [\App\Http\Controllers\SalesReportController::class, 'outstanding'])->name('outstanding');
@@ -189,8 +210,13 @@ Route::middleware('auth')->group(function () {
 
     // Suppliers
     Route::resource('suppliers', \App\Http\Controllers\SupplierController::class)->only(['index','create','store','destroy']);
+    Route::get('suppliers/{supplier}/ledger', [\App\Http\Controllers\PartyAccountingController::class,'supplierLedger'])->name('party.supplier.ledger');
+    Route::get('suppliers/{id}/ledger/export', [\App\Http\Controllers\PartyAccountingController::class,'export'])->defaults('type','supplier')->name('party.supplier.export');
     Route::get('suppliers/payments', fn() => view('suppliers.payments'))->name('suppliers.payments');
     Route::get('suppliers/balance',  fn() => view('suppliers.balance'))->name('suppliers.balance');
+    Route::get('reports/party-aging/{type}', [\App\Http\Controllers\PartyAccountingController::class,'aging'])->name('reports.party-aging');
+    Route::post('party-allocations/{payment}', [\App\Http\Controllers\PartyAccountingController::class,'allocate'])->name('party.allocations.store');
+    Route::get('party-transactions/{transaction}', [\App\Http\Controllers\PartyAccountingController::class,'transaction'])->name('party.transactions.show');
 
     // Purchases
     Route::get('purchases/last-rate', [\App\Http\Controllers\PurchaseController::class, 'getLastRate'])->name('purchases.last-rate');
@@ -203,13 +229,48 @@ Route::middleware('auth')->group(function () {
     Route::get('payment-vouchers/report', [\App\Http\Controllers\PaymentVoucherController::class, 'report'])->name('payment-vouchers.report');
     Route::get('payment-vouchers/{payment_voucher}/print', [\App\Http\Controllers\PaymentVoucherController::class, 'print'])->name('payment-vouchers.print');
     Route::resource('payment-vouchers', \App\Http\Controllers\PaymentVoucherController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+    Route::get('vouchers', [\App\Http\Controllers\VoucherController::class,'index'])->name('vouchers.index');
+    Route::get('vouchers/create', [\App\Http\Controllers\VoucherController::class,'create'])->name('vouchers.create');
+    Route::post('vouchers', [\App\Http\Controllers\VoucherController::class,'store'])->name('vouchers.store');
+    Route::get('vouchers/{voucher}/edit', [\App\Http\Controllers\VoucherController::class,'edit'])->name('vouchers.edit');
+    Route::put('vouchers/{voucher}', [\App\Http\Controllers\VoucherController::class,'update'])->name('vouchers.update');
+    Route::get('vouchers/{voucher}/print', [\App\Http\Controllers\VoucherController::class,'print'])->name('vouchers.print');
+    Route::post('vouchers/{voucher}/submit', [\App\Http\Controllers\VoucherController::class,'submit'])->name('vouchers.submit');
+    Route::post('vouchers/{voucher}/approve', [\App\Http\Controllers\VoucherController::class,'approve'])->name('vouchers.approve');
+    Route::post('vouchers/{voucher}/reject', [\App\Http\Controllers\VoucherController::class,'reject'])->name('vouchers.reject');
+    Route::post('vouchers/{voucher}/post', [\App\Http\Controllers\VoucherController::class,'post'])->name('vouchers.post');
+    Route::post('vouchers/{voucher}/reverse', [\App\Http\Controllers\VoucherController::class,'reverse'])->name('vouchers.reverse');
+    Route::get('vouchers/{voucher}', [\App\Http\Controllers\VoucherController::class,'show'])->name('vouchers.show');
     Route::get('accounts/chart',             [\App\Http\Controllers\AccountController::class, 'chart'])->name('accounts.chart');
-    Route::get('accounts/journal-entries',   fn() => view('accounts.simple-placeholder',['title'=>'Journal Entry']))->name('accounts.journal-entries');
+    Route::get('accounts/{account}/ledger',  [\App\Http\Controllers\AccountController::class, 'ledger'])->name('accounts.ledger');
+    Route::patch('accounts/{account}/toggle', [\App\Http\Controllers\AccountController::class, 'toggle'])->name('accounts.toggle');
+    Route::get('accounts/journal-entries', [\App\Http\Controllers\JournalEntryController::class,'index'])->name('accounts.journal-entries');
+    Route::get('accounts/journal-entries/create', [\App\Http\Controllers\JournalEntryController::class,'create'])->name('accounts.journal-entries.create');
+    Route::post('accounts/journal-entries', [\App\Http\Controllers\JournalEntryController::class,'store'])->name('accounts.journal-entries.store');
+    Route::get('accounts/journal-entries/{journalEntry}', [\App\Http\Controllers\JournalEntryController::class,'show'])->name('accounts.journal-entries.show');
     Route::get('accounts/banks',             [\App\Http\Controllers\AccountController::class, 'banks'])->name('accounts.banks');
     Route::get('accounts/bank-reconciliation', [\App\Http\Controllers\CardReconciliationController::class, 'index'])->name('accounts.bank-reconciliation');
     Route::resource('card-reconciliations', \App\Http\Controllers\CardReconciliationController::class)->only(['index','create','store','show','destroy']);
     Route::get('accounts/petty-cash',        fn() => view('accounts.simple-placeholder',['title'=>'Petty Cash']))->name('accounts.petty-cash');
+    Route::get('cash-bank', [\App\Http\Controllers\CashBankController::class,'index'])->name('cash-bank.index');
+    Route::get('accounting/category-mappings', [\App\Http\Controllers\CategoryAccountMappingController::class,'index'])->name('accounting.category-mappings');
+    Route::post('accounting/category-mappings', [\App\Http\Controllers\CategoryAccountMappingController::class,'store'])->name('accounting.category-mappings.store');
+    Route::get('cash-bank/create', [\App\Http\Controllers\CashBankController::class,'create'])->name('cash-bank.create');
+    Route::post('cash-bank', [\App\Http\Controllers\CashBankController::class,'store'])->name('cash-bank.store');
+    Route::get('cash-bank/book/{type}', [\App\Http\Controllers\CashBankController::class,'book'])->name('cash-bank.book');
+    Route::get('cash-bank/statements', [\App\Http\Controllers\CashBankController::class,'statements'])->name('cash-bank.statements');
+    Route::get('cash-bank/statements/{statement}', [\App\Http\Controllers\CashBankController::class,'statement'])->name('cash-bank.statement');
+    Route::post('cash-bank/statements/import', [\App\Http\Controllers\CashBankController::class,'importStatement'])->name('cash-bank.statements.import');
+    Route::post('cash-bank/statements/{statement}/reconcile', [\App\Http\Controllers\CashBankController::class,'reconcile'])->name('cash-bank.reconcile');
+    Route::post('cash-bank/statement-lines/{line}/match', [\App\Http\Controllers\CashBankController::class,'match'])->name('cash-bank.match');
+    Route::get('petty-cash', [\App\Http\Controllers\PettyCashController::class,'index'])->name('petty-cash.index');
+    Route::get('petty-cash/create', [\App\Http\Controllers\PettyCashController::class,'create'])->name('petty-cash.create');
+    Route::post('petty-cash', [\App\Http\Controllers\PettyCashController::class,'store'])->name('petty-cash.store');
+    Route::post('petty-cash/accounts', [\App\Http\Controllers\PettyCashController::class,'createAccount'])->name('petty-cash.accounts.store');
+    Route::post('petty-cash/{pettyCash}/count', [\App\Http\Controllers\PettyCashController::class,'count'])->name('petty-cash.count');
     Route::resource('accounts',              \App\Http\Controllers\AccountController::class);
+    Route::get('financial-years', [\App\Http\Controllers\FinancialYearController::class,'index'])->name('financial-years.index');
+    Route::post('financial-years', [\App\Http\Controllers\FinancialYearController::class,'store'])->name('financial-years.store');
 
     // Branches
     Route::get('branches/stock',    fn() => view('branches.stock'))->name('branches.stock');

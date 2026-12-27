@@ -48,7 +48,11 @@
           <td><span class="badge {{ $e->is_active?'badge-green':'badge-red' }}">{{ $e->is_active?'Active':'Inactive' }}</span></td>
           <td>
             <div style="display:flex;gap:5px;">
-              <a href="{{ route('user-rights.edit', $e->id) }}" class="btn btn-ghost btn-sm" title="Manage Rights">🛡️ Rights</a>
+              @if($e->user)
+              <a href="{{ route('user-rights.edit', $e->user->id) }}" class="btn btn-ghost btn-sm" title="Manage Rights">🛡️ Rights</a>
+              @else
+              <span class="btn btn-ghost btn-sm" style="opacity:.5;cursor:not-allowed;" title="No login account linked">🛡️ No Login</span>
+              @endif
               <a href="{{ route('employees.edit', $e->id) }}" class="btn btn-ghost btn-sm">Edit</a>
               <form method="POST" action="{{ route('employees.destroy', $e->id) }}" onsubmit="return confirm('Are you sure you want to delete this employee?');">
                 @csrf

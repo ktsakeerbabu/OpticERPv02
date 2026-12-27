@@ -10,6 +10,7 @@
   <div style="display:flex;gap:8px;">
     <a href="{{ route('product-categories.index') }}" class="btn btn-ghost btn-sm">Categories</a>
     <a href="{{ route('brands.index') }}" class="btn btn-ghost btn-sm">Brands</a>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('bulk-import-modal').style.display='flex'">📥 Bulk CSV</button>
     <a href="{{ route('products.create') }}" class="btn btn-primary">+ Add Product</a>
   </div>
 </div>
@@ -67,12 +68,50 @@
       </tbody>
     </table>
   </div>
-  <div style="padding:16px;">{{ $products->links() }}</div>
+  <div class="products-pagination" style="padding:12px 16px;">{{ $products->links() }}</div>
+</div>
+
+<div id="bulk-import-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;padding:20px;">
+  <div class="card card-pad" style="width:100%;max-width:560px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="section-title" style="margin:0;">📥 Bulk Import Products</div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('bulk-import-modal').style.display='none'">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-2);margin-bottom:14px;">Upload a CSV using the template. Missing SKU and barcode values are generated automatically. New category, brand, and supplier names are created from the CSV. <strong>quantity</strong> is added as opening stock in the first active branch.</p>
+    <a href="{{ route('products.import-template') }}" class="btn btn-ghost btn-sm" style="margin-bottom:16px;">⬇ Download CSV Template</a>
+    <form method="post" action="{{ route('products.import-csv') }}" enctype="multipart/form-data">
+      @csrf
+      <div class="field">
+        <label>CSV File *</label>
+        <input type="file" name="file" accept=".csv,text/csv" required>
+        <div style="font-size:11px;color:var(--text-3);margin-top:5px;">Required columns: name, category, purchase_price, selling_price. SKU, barcode, and quantity are optional. Maximum 10 MB.</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('bulk-import-modal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Import Products</button>
+      </div>
+    </form>
+  </div>
 </div>
 @endsection
 
 @push('styles')
 <style>
+.products-pagination nav .px-4.py-2 {
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.products-pagination nav .px-2.py-2 {
+  padding: 5px 7px;
+}
+.products-pagination nav svg {
+  width: 16px;
+  height: 16px;
+}
+.products-pagination nav .gap-2 {
+  gap: 5px;
+}
 @media print {
   body > * { display: none !important; }
   #barcode-print-area { display: block !important; }

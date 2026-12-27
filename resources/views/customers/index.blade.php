@@ -45,6 +45,7 @@
             </span>
           </td>
           <td>
+            <a href="{{ route('party.customer.ledger', $c) }}" class="btn btn-ghost btn-sm">Ledger</a>
             <a href="{{ route('sales.orders.create') }}?customer={{ $c->id }}" class="btn btn-primary btn-sm">+ Order</a>
           </td>
         </tr>

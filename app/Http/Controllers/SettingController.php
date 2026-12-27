@@ -112,7 +112,12 @@ class SettingController extends Controller
             'mobile'          => Setting::get('invoice.mobile', ''),
             'website'         => Setting::get('invoice.website', ''),
             'show_qr'         => (bool) Setting::get('invoice.show_qr', false),
-            'terms_en'        => Setting::get('invoice.terms_en', "Items can be exchanged within 7 days in case of manufacturing defect.\nWarranty only covers manufacturing defects."),
+            'tagline_en'      => Setting::get('invoice.tagline_en', ''),
+            'title_en'        => Setting::get('invoice.title_en', ''),
+            'title_ar'        => Setting::get('invoice.title_ar', ''),
+            'thank_you_en'    => Setting::get('invoice.thank_you_en', ''),
+            'thank_you_ar'    => Setting::get('invoice.thank_you_ar', ''),
+            'terms_en'        => Setting::get('invoice.terms_en', ''),
             'terms_ar'        => Setting::get('invoice.terms_ar', ''),
         ];
 
@@ -130,6 +135,11 @@ class SettingController extends Controller
             'mobile'          => ['nullable', 'string', 'max:255'],
             'website'         => ['nullable', 'string', 'max:255'],
             'show_qr'         => ['nullable', 'boolean'],
+            'tagline_en'      => ['nullable', 'string', 'max:255'],
+            'title_en'        => ['nullable', 'string', 'max:255'],
+            'title_ar'        => ['nullable', 'string', 'max:255'],
+            'thank_you_en'    => ['nullable', 'string', 'max:1000'],
+            'thank_you_ar'    => ['nullable', 'string', 'max:1000'],
             'terms_en'        => ['nullable', 'string'],
             'terms_ar'        => ['nullable', 'string'],
         ]);
@@ -143,6 +153,11 @@ class SettingController extends Controller
             'invoice.mobile'          => $request->input('mobile'),
             'invoice.website'         => $request->input('website'),
             'invoice.show_qr'         => $request->boolean('show_qr') ? 1 : 0,
+            'invoice.tagline_en'      => $request->input('tagline_en'),
+            'invoice.title_en'        => $request->input('title_en'),
+            'invoice.title_ar'        => $request->input('title_ar'),
+            'invoice.thank_you_en'    => $request->input('thank_you_en'),
+            'invoice.thank_you_ar'    => $request->input('thank_you_ar'),
             'invoice.terms_en'        => $request->input('terms_en'),
             'invoice.terms_ar'        => $request->input('terms_ar'),
         ]);

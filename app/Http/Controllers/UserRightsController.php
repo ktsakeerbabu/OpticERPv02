@@ -16,11 +16,12 @@ class UserRightsController extends Controller
         $user = User::findOrFail($userId);
         $permissions = Permission::orderBy('module_name')->get();
         $users = User::where('id', '!=', $user->id)->orderBy('name')->get();
+        $staffUsers = User::orderBy('name')->get();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
         $userPermissions = $user->permissions->keyBy('id');
         $selectedLocations = $user->locations()->pluck('branches.id')->toArray();
 
-        return view('auth.user-rights', compact('user', 'permissions', 'userPermissions', 'users', 'branches', 'selectedLocations'));
+        return view('auth.user-rights', compact('user', 'permissions', 'userPermissions', 'users', 'staffUsers', 'branches', 'selectedLocations'));
     }
 
     public function update(Request $request, $userId)
@@ -57,10 +58,13 @@ class UserRightsController extends Controller
             $fromUser = User::find($validated['copy_from_user_id']);
             foreach ($fromUser?->permissions ?? [] as $perm) {
                 $syncData[$perm->id] = [
+                    'can_view' => (bool) ($perm->pivot->can_view ?? true),
                     'can_add' => (bool) $perm->pivot->can_add,
                     'can_edit' => (bool) $perm->pivot->can_edit,
                     'can_delete' => (bool) $perm->pivot->can_delete,
                     'can_print' => (bool) $perm->pivot->can_print,
+                    'can_approve' => (bool) ($perm->pivot->can_approve ?? false),
+                    'can_post' => (bool) ($perm->pivot->can_post ?? false),
                 ];
             }
         } elseif ($request->boolean('apply_role_defaults')) {
@@ -68,10 +72,13 @@ class UserRightsController extends Controller
         } elseif ($request->has('permissions')) {
             foreach ($request->permissions as $permissionId => $rights) {
                 $syncData[$permissionId] = [
+                    'can_view' => isset($rights['view']),
                     'can_add' => isset($rights['add']),
                     'can_edit' => isset($rights['edit']),
                     'can_delete' => isset($rights['delete']),
                     'can_print' => isset($rights['print']),
+                    'can_approve' => isset($rights['approve']),
+                    'can_post' => isset($rights['post']),
                 ];
             }
         }
@@ -89,16 +96,20 @@ class UserRightsController extends Controller
             $module = strtolower($permission->module_name);
             if ($role === 'admin') {
                 $data[$permission->id] = ['can_add' => true, 'can_edit' => true, 'can_delete' => true, 'can_print' => true];
+                $data[$permission->id] += ['can_view' => true, 'can_approve' => true, 'can_post' => true];
                 continue;
             }
 
             if ($role === 'supervisor') {
                 $isSensitive = str_contains($module, 'security') || str_contains($module, 'company');
                 $data[$permission->id] = [
+                    'can_view' => true,
                     'can_add' => !$isSensitive,
                     'can_edit' => !$isSensitive,
                     'can_delete' => false,
                     'can_print' => true,
+                    'can_approve' => !$isSensitive,
+                    'can_post' => !$isSensitive,
                 ];
                 continue;
             }
@@ -106,10 +117,13 @@ class UserRightsController extends Controller
             // user
             $canAdd = str_contains($module, 'sales') || str_contains($module, 'pos') || str_contains($module, 'purchase');
             $data[$permission->id] = [
+                'can_view' => !str_contains($module, 'security'),
                 'can_add' => $canAdd,
                 'can_edit' => false,
                 'can_delete' => false,
                 'can_print' => $canAdd,
+                'can_approve' => false,
+                'can_post' => false,
             ];
         }
 
@@ -130,7 +144,21 @@ class UserRightsController extends Controller
             'Accounts',
             'Reports',
             'Payment Voucher',
+            'Voucher Management',
             'User Rights',
+            'Financial Reports',
+            'Cash and Bank',
+            'Petty Cash',
+            'Customer Accounting',
+            'Supplier Accounting',
+            'Sales Accounting',
+            'Purchase Accounting',
+            'Category Account Mapping',
+            'Bank Reconciliation',
+            'Journal Entry',
+            'Financial Years',
+            'Employee Management',
+            'Branch Management',
         ];
 
         foreach ($defaults as $moduleName) {

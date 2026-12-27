@@ -51,6 +51,70 @@ class SalesReportController extends Controller
         return view('reports.sales.register', compact('sales', 'branches', 'doctors'));
     }
 
+    public function dailyDetails(Request $request)
+    {
+        $from = $request->input('from', today()->toDateString());
+        $to = $request->input('to', $from);
+        $branchId = $request->input('branch_id');
+        $counter = trim((string) $request->input('counter', ''));
+
+        $query = Sale::with(['customer', 'branch', 'employee', 'items.product'])
+            ->where('status', 'confirmed')
+            ->whereBetween('invoice_date', [$from, $to])
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($counter !== '', fn ($q) => $q->where('counter', $counter))
+            ->orderBy('invoice_date')
+            ->orderBy('id');
+
+        $sales = $query->get();
+        $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        $counters = Sale::where('status', 'confirmed')
+            ->whereBetween('invoice_date', [$from, $to])
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->whereNotNull('counter')->where('counter', '<>', '')
+            ->distinct()->orderBy('counter')->pluck('counter');
+
+        $itemSummary = $sales->flatMap->items->groupBy('product_id')->map(function ($items) {
+            $product = $items->first()->product;
+            return [
+                'id' => $product?->id,
+                'name' => $product?->name ?? 'Unknown Item',
+                'qty' => (float) $items->sum('quantity'),
+                'amount' => (float) $items->sum('unit_price'),
+                'discount' => (float) $items->sum('discount_amount'),
+                'total' => (float) $items->sum('line_total'),
+            ];
+        })->sortBy('name')->values();
+
+        $salespeople = $sales->groupBy(fn ($sale) => $sale->employee?->name ?? 'Unassigned')
+            ->map(fn ($items, $name) => ['name' => $name, 'sales' => (float) $items->sum('grand_total')])
+            ->sortByDesc('sales')->values();
+
+        $payments = [
+            'Cash' => (float) $sales->sum('by_cash'),
+            'VISA / Card' => (float) $sales->sum('by_card'),
+            'Bank' => (float) $sales->sum('by_bank'),
+            'Insurance' => (float) $sales->sum('by_insurance'),
+            'Gift Card' => (float) $sales->sum('by_gift'),
+            'Credit / Pay Later' => (float) $sales->sum('balance_amount'),
+        ];
+
+        $totals = [
+            'transactions' => $sales->count(),
+            'qty' => (float) $sales->sum('total_quantity'),
+            'sales' => (float) $sales->sum('gross_amount'),
+            'discount' => (float) $sales->sum(fn ($sale) => (float) $sale->discount_amount + (float) $sale->item_discount_amount),
+            'total' => (float) $sales->sum('grand_total'),
+            'paid' => (float) $sales->sum('amount_paid'),
+            'balance' => (float) $sales->sum('balance_amount'),
+        ];
+
+        return view('reports.sales.daily-details', compact(
+            'sales', 'branches', 'counters', 'from', 'to', 'branchId', 'counter',
+            'itemSummary', 'salespeople', 'payments', 'totals'
+        ));
+    }
+
     public function summary(Request $request)
     {
         $query = Sale::where('status', 'confirmed');
@@ -196,25 +260,45 @@ class SalesReportController extends Controller
 
     public function categories(Request $request)
     {
-        $query = SaleItem::query()
-            ->join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
-            ->join('product_categories', 'products.product_category_id', '=', 'product_categories.id')
-            ->where('sales.status', 'confirmed');
+        $from = $request->input('from', today()->toDateString());
+        $to = $request->input('to', $from);
 
-        if ($request->filled('from')) $query->whereDate('sales.invoice_date', '>=', $request->from);
-        if ($request->filled('to')) $query->whereDate('sales.invoice_date', '<=', $request->to);
-        if ($request->filled('branch_id')) $query->where('sales.branch_id', $request->branch_id);
+        $salesQuery = Sale::query()->where('status', 'confirmed')
+            ->whereDate('invoice_date', '>=', $from)
+            ->whereDate('invoice_date', '<=', $to);
+        $this->applyFilters($salesQuery, $request);
+        $saleIds = $salesQuery->pluck('id');
 
-        $categoryReport = $query->select(
-            'product_categories.name',
-            DB::raw('COUNT(DISTINCT sales.id) as total_invoices'),
-            DB::raw('SUM(sale_items.quantity) as total_qty'),
-            DB::raw('SUM(sale_items.line_total) as total_amount')
-        )->groupBy('product_categories.id', 'product_categories.name')
-        ->orderBy('total_amount', 'desc')->get();
+        $items = SaleItem::with(['product.category'])
+            ->whereIn('sale_id', $saleIds)
+            ->get();
 
+        $categoryReport = $items->groupBy(fn ($item) => $item->product?->category?->name ?? 'Other')
+            ->map(function ($categoryItems, $name) {
+                $qty = (float) $categoryItems->sum('quantity');
+                $gross = (float) $categoryItems->sum(fn ($item) => (float) $item->quantity * (float) $item->unit_price);
+                $discount = (float) $categoryItems->sum('discount_amount');
+                $total = (float) $categoryItems->sum('line_total');
+                $cost = (float) $categoryItems->sum(fn ($item) => (float) $item->quantity * (float) ($item->product?->purchase_price ?? 0));
+                $profit = $total - $cost;
+
+                return (object) [
+                    'period' => '',
+                    'name' => $name,
+                    'total_qty' => $qty,
+                    'gross_amount' => $gross,
+                    'discount' => $discount,
+                    'total_amount' => $total,
+                    'cost' => $cost,
+                    'profit' => $profit,
+                    'profit_percent' => $total > 0 ? ($profit / $total) * 100 : 0,
+                    'average_profit' => $qty > 0 ? $profit / $qty : 0,
+                    'average_sale' => $qty > 0 ? $total / $qty : 0,
+                ];
+            })->sortByDesc('total_amount')->values();
+
+        $periodLabel = $from === $to ? \Carbon\Carbon::parse($from)->format('Y-m') : $from . ' - ' . $to;
         $branches = Branch::all();
-        return view('reports.sales.categories', compact('categoryReport', 'branches'));
+        return view('reports.sales.categories', compact('categoryReport', 'branches', 'from', 'to', 'periodLabel'));
     }
 }

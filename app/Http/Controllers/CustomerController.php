@@ -11,6 +11,8 @@ class CustomerController extends Controller
     public function index()
     {
         $customers = Customer::query()->latest()->paginate(25);
+        $accounting = app(\App\Services\PartyAccountingService::class);
+        $customers->getCollection()->each(fn ($customer) => $accounting->syncCustomer($customer));
         return view('customers.index', compact('customers'));
     }
 

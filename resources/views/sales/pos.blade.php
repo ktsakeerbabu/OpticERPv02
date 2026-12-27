@@ -118,6 +118,8 @@
   <div class="card card-pad" id="rx-panel" style="padding:10px;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
       <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);">👁 Prescription (Optional)</span>
+      <input type="text" name="prescribed_by" id="pos-doctor-name" placeholder="Optometrist Name (manual)"
+        style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;outline:none;max-width:240px;">
       <button type="button" id="btn-toggle-rx" style="font-size:11px;color:var(--text-3);cursor:pointer;background:none;border:none;margin-left:auto;">▲ Hide</button>
     </div>
     <div id="rx-body">
@@ -456,7 +458,8 @@
 
 var PRODUCTS = {!! json_encode($products->map(fn($p)=>[
   'id'=>$p->id,'name'=>$p->name,'sku'=>$p->sku,'barcode'=>$p->barcode,
-  'selling_price'=>(float)$p->selling_price
+  'selling_price'=>(float)$p->selling_price,
+  'stocks'=>$p->stocks->mapWithKeys(fn($s)=>[(string)$s->branch_id=>(int)$s->quantity])->all(),
 ])->values()) !!};
 
 var selectedRow = null;
@@ -465,6 +468,14 @@ var pendingAll  = [];
 function $(id){return document.getElementById(id);}
 function setTxt(id,v){var e=$(id);if(e)e.textContent=v;}
 function getNum(id){var e=$(id);return e?parseFloat(e.value)||0:0;}
+function selectedBranchId(){return document.querySelector('select[name="branch_id"]')?.value||'';}
+function warnIfOutOfStock(product,row){
+  var available=Number(product.stocks?.[selectedBranchId()] ?? 0);
+  var requested=Number(row.querySelector('.item-qty')?.value||1);
+  if(available<requested){
+    alert('Stock not available for '+product.name+'. Available: '+available+', requested: '+requested+'. Press OK to continue billing.');
+  }
+}
 
 /* ── Totals ── */
 function recalc(){
@@ -527,6 +538,10 @@ function wireRow(row){
         el.addEventListener('input',function(){ var p=row.querySelector('.item-disc-pct'); if(p)p.value=''; recalc(); });
       } else {
         el.addEventListener('input',recalc);
+        if(cls==='item-qty') el.addEventListener('change',function(){
+          var product=PRODUCTS.find(function(p){return String(p.id)===String(row.querySelector('.item-pid')?.value);});
+          if(product) warnIfOutOfStock(product,row);
+        });
       }
     }
   });
@@ -553,6 +568,7 @@ function fillRow(row,p){
   row.querySelector('.item-price').value=p.selling_price.toFixed(2);
   row.querySelector('.item-name').style.background='var(--bg)';
   row.querySelector('.item-name').style.border='1.5px solid var(--border)';
+  warnIfOutOfStock(p,row);
   recalc();
 }
 

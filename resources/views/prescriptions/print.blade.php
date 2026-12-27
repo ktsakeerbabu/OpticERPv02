@@ -49,7 +49,7 @@ window.onload = function() {
 <div class="shop-header">
   <div style="display:flex;flex-direction:column;gap:4px;">
     @if($logo = $settings->get('company.logo'))
-      <img src="{{ asset('storage/' . $logo) }}" alt="Company Logo" style="max-height:75px;max-width:200px;object-fit:contain;margin-bottom:4px;">
+      <img src="{{ route('public.media', ['path' => $logo]) }}" alt="Company Logo" style="max-height:75px;max-width:200px;object-fit:contain;margin-bottom:4px;">
     @endif
     <div class="shop-name-ar">{{ $settings->get('invoice.company_name_ar', 'الدار للنظارات') }}</div>
     <div class="shop-name-en">{{ $settings->get('invoice.company_name_en', 'AL DAR OPTICS') }}</div>

@@ -29,8 +29,8 @@
       </div>
       <div class="input-group">
         <div class="field">
-          <label>Doctor Name</label>
-          <input type="text" name="doctor_name" value="{{ old('doctor_name') }}" placeholder="Dr. Name">
+          <label>Optometrist</label>
+          <input type="text" name="doctor_name" value="{{ old('doctor_name') }}" placeholder="Enter Optometrist Name manually">
         </div>
         <div class="field">
           <label>PD (Pupillary Distance)</label>

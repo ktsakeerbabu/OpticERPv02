@@ -36,7 +36,7 @@ class User extends Authenticatable
     public function permissions()
     {
         return $this->belongsToMany(Permission::class, 'user_permissions')
-            ->withPivot('can_add', 'can_edit', 'can_delete', 'can_print')
+            ->withPivot('can_view', 'can_add', 'can_edit', 'can_delete', 'can_print', 'can_approve', 'can_post')
             ->withTimestamps();
     }
 

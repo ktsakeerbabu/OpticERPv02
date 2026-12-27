@@ -289,26 +289,37 @@ img{display:block;max-width:100%;}
       </div>
     </div>
 
+    @php
+      $canModule = fn (string $module, string $action = 'view') => auth()->user()?->hasPermission($module, $action) ?? false;
+      $isAdmin = (auth()->user()?->role ?? 'user') === 'admin';
+    @endphp
     <nav class="sidebar-nav">
       <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
         <div class="nav-icon">🏠</div><span class="nav-label">Dashboard</span>
       </a>
+      @if($canModule('Sales Order'))
       <a href="{{ route('sales.orders.create') }}" class="nav-item {{ request()->routeIs('sales.orders.create') ? 'active' : '' }}">
         <div class="nav-icon">🛒</div><span class="nav-label">New Order</span>
       </a>
       <a href="{{ route('sales.index') }}" class="nav-item {{ request()->routeIs('sales.index') ? 'active' : '' }}">
         <div class="nav-icon">🧾</div><span class="nav-label">Sales / Invoices</span>
       </a>
+      @endif
+      @if($canModule('POS'))
       <a href="{{ route('sales.pos') }}" class="nav-item {{ request()->routeIs('sales.pos') ? 'active' : '' }}">
         <div class="nav-icon">💳</div><span class="nav-label">POS Billing</span>
       </a>
+      @endif
+      @if($canModule('Customer Master'))
       <a href="{{ route('customers.index') }}" class="nav-item {{ request()->routeIs('customers.*') ? 'active' : '' }}">
         <div class="nav-icon">👥</div><span class="nav-label">Customers</span>
       </a>
       <a href="{{ route('prescriptions.index') }}" class="nav-item {{ request()->routeIs('prescriptions.*') ? 'active' : '' }}">
         <div class="nav-icon">📋</div><span class="nav-label">Prescriptions</span>
       </a>
+      @endif
 
+      @if($canModule('Inventory') || $canModule('Purchase') || $canModule('Supplier Master'))
       <div class="nav-item-dropdown" style="margin-top:16px;">
         <div class="nav-item {{ request()->routeIs('products.*') || request()->routeIs('purchases.*') || request()->routeIs('suppliers.*') || request()->routeIs('inventory.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
           <div class="nav-icon">👓</div><span class="nav-label">Inventory</span>
@@ -338,7 +349,9 @@ img{display:block;max-width:100%;}
           </a>
         </div>
       </div>
+      @endif
 
+      @if($canModule('Sales Order') || $canModule('Reports'))
       <div class="nav-item-dropdown" style="margin-top:8px;">
         <div class="nav-item {{ request()->routeIs('sales.returns*') || request()->routeIs('reports.pending-orders') || request()->routeIs('lab-jobs.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
           <div class="nav-icon">🔬</div><span class="nav-label">Clinical</span>
@@ -358,15 +371,23 @@ img{display:block;max-width:100%;}
           </a>
         </div>
       </div>
+      @endif
 
+      @if($canModule('Reports') || $canModule('Financial Reports'))
       <div class="nav-item-dropdown" style="margin-top:8px;">
         <div class="nav-item {{ request()->is('reports*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
           <div class="nav-icon">📊</div><span class="nav-label">Reports</span>
           <span style="margin-left:auto;font-size:10px;">▼</span>
         </div>
         <div class="nav-dropdown-content {{ request()->is('reports*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+          <a href="{{ route('financial-reports.show','trial-balance') }}" class="nav-item {{ request()->routeIs('financial-reports.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">📚</div><span class="nav-label">Financial Reports</span>
+          </a>
           <a href="{{ route('reports.sales.register') }}" class="nav-item {{ request()->routeIs('reports.sales.register') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">•</div><span class="nav-label">Sales Register</span>
+          </a>
+          <a href="{{ route('reports.sales.daily-details') }}" class="nav-item {{ request()->routeIs('reports.sales.daily-details') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">•</div><span class="nav-label">Daily Detailed Sales Report</span>
           </a>
           <a href="{{ route('reports.sales.summary') }}" class="nav-item {{ request()->routeIs('reports.sales.summary') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">•</div><span class="nav-label">Sales Summary Report</span>
@@ -415,13 +436,15 @@ img{display:block;max-width:100%;}
           </a>
         </div>
       </div>
+      @endif
 
+      @if($canModule('Accounts') || $canModule('Payment Voucher') || $canModule('Voucher Management') || $canModule('Cash and Bank') || $canModule('Bank Reconciliation'))
       <div class="nav-item-dropdown" style="margin-top:8px;">
-        <div class="nav-item {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('card-reconciliations.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
+        <div class="nav-item {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('vouchers.*') || request()->routeIs('cash-bank.*') || request()->routeIs('petty-cash.*') || request()->routeIs('card-reconciliations.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
           <div class="nav-icon">📊</div><span class="nav-label">Accounting</span>
           <span style="margin-left:auto;font-size:10px;">▼</span>
         </div>
-        <div class="nav-dropdown-content {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('card-reconciliations.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
+        <div class="nav-dropdown-content {{ request()->routeIs('accounts.*') || request()->routeIs('expenses.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('vouchers.*') || request()->routeIs('cash-bank.*') || request()->routeIs('petty-cash.*') || request()->routeIs('card-reconciliations.*') ? 'show' : '' }}" style="padding-left: 20px; display: none;">
           <a href="{{ route('accounts.chart') }}" class="nav-item {{ request()->routeIs('accounts.chart') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">📊</div><span class="nav-label">Chart of Accounts</span>
           </a>
@@ -440,12 +463,23 @@ img{display:block;max-width:100%;}
           <a href="{{ route('expenses.index') }}" class="nav-item {{ request()->routeIs('expenses.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">💸</div><span class="nav-label">Expenses</span>
           </a>
+          <a href="{{ route('cash-bank.index') }}" class="nav-item {{ request()->routeIs('cash-bank.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🏦</div><span class="nav-label">Cash &amp; Bank</span>
+          </a>
+          <a href="{{ route('petty-cash.index') }}" class="nav-item {{ request()->routeIs('petty-cash.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🪙</div><span class="nav-label">Petty Cash</span>
+          </a>
           <a href="{{ route('payment-vouchers.index') }}" class="nav-item {{ request()->routeIs('payment-vouchers.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
             <div class="nav-icon" style="font-size: 10px;">📑</div><span class="nav-label">Payment Vouchers</span>
           </a>
+          <a href="{{ route('vouchers.index') }}" class="nav-item {{ request()->routeIs('vouchers.*') ? 'active' : '' }}" style="font-size: 12px; margin-left: 15px;">
+            <div class="nav-icon" style="font-size: 10px;">🧾</div><span class="nav-label">Voucher Management</span>
+          </a>
         </div>
       </div>
+      @endif
 
+      @if($isAdmin || $canModule('Employee Management') || $canModule('Branch Management') || $canModule('Edit Company Details'))
       <div class="nav-item-dropdown" style="margin-top:8px;">
         <div class="nav-item {{ request()->routeIs('employees.*') || request()->routeIs('branches.*') || request()->routeIs('settings.*') || request()->routeIs('barcode.*') ? 'active' : '' }}" onclick="this.nextElementSibling.classList.toggle('show')">
           <div class="nav-icon">⚙️</div><span class="nav-label">System</span>
@@ -466,6 +500,7 @@ img{display:block;max-width:100%;}
           </a>
         </div>
       </div>
+      @endif
     </nav>
 
     <div class="sidebar-footer">

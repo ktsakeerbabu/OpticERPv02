@@ -33,7 +33,7 @@
       <div class="field">
         <label>Company Logo</label>
         @if($logo = \App\Models\Setting::get('company.logo'))
-        <div style="margin-bottom:8px;"><img src="{{ asset('storage/'.$logo) }}" alt="Company Logo" style="max-height:80px;border-radius:4px;border:1px solid var(--border);"></div>
+        <div style="margin-bottom:8px;"><img src="{{ route('public.media', ['path' => $logo]) }}" alt="Company Logo" style="max-height:80px;border-radius:4px;border:1px solid var(--border);"></div>
         @endif
         <input type="file" name="company_logo" accept="image/*">
         <div style="font-size:11px;color:var(--text-3);margin-top:4px;">Recommended size: 200x80 pixels. Max size: 2MB.</div>

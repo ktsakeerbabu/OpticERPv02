@@ -22,6 +22,11 @@ class Employee extends Model
 
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
 
+    public function user()
+    {
+        return $this->hasOne(User::class, 'username', 'username');
+    }
+
     public function scopeOptometrists($q)    { return $q->where('designation','optometrist')->orWhere('role','optometrist'); }
     public function scopeSalesPersons($q)    { return $q->where('is_sales_person', true)->where('is_active', true); }
     public function scopeActive($q)          { return $q->where('is_active', true); }

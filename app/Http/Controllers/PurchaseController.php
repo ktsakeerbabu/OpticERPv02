@@ -184,6 +184,10 @@ class PurchaseController extends Controller
                 }
             }
 
+            if ($status === 'confirmed') {
+                app(\App\Services\AccountingIntegrationService::class)->postPurchase($purchase->fresh());
+            }
+
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => true,
@@ -253,6 +257,9 @@ class PurchaseController extends Controller
     public function update(Request $request, string $id)
     {
         $purchase = Purchase::findOrFail($id);
+        if ($purchase->status === 'confirmed' && \App\Models\AccountingSourceJournal::where(['source_type' => 'purchase', 'source_id' => $purchase->id, 'event' => 'invoice'])->exists()) {
+            return back()->with('error', 'This purchase has a posted accounting journal and cannot be edited. Create an adjustment or supplier debit note.');
+        }
 
         $normalizedItems = collect($request->input('items', []))
             ->filter(fn ($item) => !empty($item['product_id']))
@@ -337,6 +344,10 @@ class PurchaseController extends Controller
                 if (Schema::hasColumn('purchase_items', 'amount')) $itemInsert['amount'] = $amount;
                 if (Schema::hasColumn('purchase_items', 'line_total')) $itemInsert['line_total'] = $amount;
                 PurchaseItem::create($itemInsert);
+            }
+
+            if ($purchase->status === 'confirmed') {
+                app(\App\Services\AccountingIntegrationService::class)->postPurchase($purchase->fresh());
             }
 
             return redirect()->route('purchases.show', $purchase)->with('success', 'Purchase updated.');

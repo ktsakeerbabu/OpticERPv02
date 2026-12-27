@@ -26,7 +26,17 @@
         <div class="field"><label>Mobile</label><input type="text" name="mobile" value="{{ $settings['mobile'] }}"></div>
       </div>
       <div class="field"><label>Website</label><input type="text" name="website" value="{{ $settings['website'] }}"></div>
+      <div class="input-group">
+        <div class="field"><label>Invoice Title (EN)</label><input type="text" name="title_en" value="{{ $settings['title_en'] }}"></div>
+        <div class="field"><label>Invoice Title (AR)</label><input type="text" name="title_ar" value="{{ $settings['title_ar'] }}" dir="rtl"></div>
+      </div>
+      <div class="field"><label>Tagline (EN)</label><input type="text" name="tagline_en" value="{{ $settings['tagline_en'] }}"></div>
+      <div class="input-group">
+        <div class="field"><label>Thank You Message (EN)</label><textarea name="thank_you_en" rows="2">{{ $settings['thank_you_en'] }}</textarea></div>
+        <div class="field"><label>Thank You Message (AR)</label><textarea name="thank_you_ar" rows="2" dir="rtl">{{ $settings['thank_you_ar'] }}</textarea></div>
+      </div>
       <div class="field"><label>Terms & Conditions (EN)</label><textarea name="terms_en" rows="4">{{ $settings['terms_en'] }}</textarea></div>
+      <div class="field"><label>Terms & Conditions (AR)</label><textarea name="terms_ar" rows="4" dir="rtl">{{ $settings['terms_ar'] }}</textarea></div>
       <div class="field">
         <label>Show QR Code on Invoice</label>
         <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-md);">

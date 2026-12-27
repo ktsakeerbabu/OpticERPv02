@@ -23,12 +23,18 @@ use Illuminate\View\View;
 
 class ReportController extends Controller
 {
-    public function dailySales(): View
+    public function dailySales(Request $request): View
     {
-        $date = request('date') ? \Carbon\Carbon::parse(request('date')) : today();
-        $sales = Sale::with('customer')
+        $date = $request->filled('date') ? \Carbon\Carbon::parse($request->date) : today();
+        $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        $branchId = $request->input('branch_id');
+        $counter = trim((string) $request->input('counter', ''));
+
+        $sales = Sale::with(['customer', 'branch'])
             ->whereDate('invoice_date', $date)
             ->where('status', 'confirmed')
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->when($counter !== '', fn ($query) => $query->where('counter', $counter))
             ->orderBy('invoice_no')
             ->get();
 
@@ -60,7 +66,45 @@ class ReportController extends Controller
         $total = $sales->sum('net_total');
         $returnTotal = $sales->sum('returned_amount');
 
-        return view('reports.daily-sales', compact('date', 'sales', 'total', 'returnTotal'));
+        $selectedBranch = $branchId ? $branches->firstWhere('id', (int) $branchId) : null;
+        $counters = Sale::query()
+            ->whereDate('invoice_date', $date)
+            ->where('status', 'confirmed')
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->whereNotNull('counter')
+            ->where('counter', '<>', '')
+            ->distinct()
+            ->orderBy('counter')
+            ->pluck('counter');
+
+        $summary = [
+            'total_sales' => (float) $sales->sum(fn ($sale) => (float) ($sale->gross_amount ?: $sale->grand_total)),
+            'total_charges' => (float) $sales->sum('subtotal'),
+            'total_discount' => (float) $sales->sum(fn ($sale) => (float) $sale->discount_amount + (float) $sale->item_discount_amount),
+            'total_tax' => (float) $sales->sum('tax_amount'),
+            'total_other_tax' => (float) $sales->sum('other_tax_amount'),
+            'sales_return' => (float) $returnTotal,
+            'advance_received' => (float) $sales->sum('amount_paid'),
+            'advance_adjusted' => 0.0,
+            'advance_return' => 0.0,
+            'net_total' => (float) $total,
+            'cash' => (float) $sales->sum('by_cash'),
+            'foreign_currency' => 0.0,
+            'card' => (float) $sales->sum('by_card'),
+            'card_other' => (float) $sales->sum('by_bank'),
+            'cheque' => 0.0,
+            'credit' => (float) $sales->sum('balance_amount'),
+            'gift_card' => (float) $sales->sum('by_gift'),
+            'insurance' => (float) $sales->sum('by_insurance'),
+        ];
+        $summary['collection_total'] = $summary['cash'] + $summary['foreign_currency'] + $summary['card']
+            + $summary['card_other'] + $summary['cheque'] + $summary['credit']
+            + $summary['gift_card'] + $summary['insurance'];
+
+        return view('reports.daily-sales', compact(
+            'date', 'sales', 'total', 'returnTotal', 'branches', 'branchId', 'selectedBranch',
+            'counter', 'counters', 'summary'
+        ));
     }
 
     public function monthlySales(): View
@@ -462,17 +506,33 @@ class ReportController extends Controller
         $branchId = $request->input('branch_id');
         $brandIds = $request->input('brand_ids', []);
         $categoryIds = $request->input('category_ids', []);
+        $productName = trim((string) $request->input('product_name', ''));
+        $quantityFilter = $request->input('quantity_filter', 'all');
+        $sortBy = $request->input('sort_by', 'product_name');
+        $sortDirection = $request->input('sort_direction', 'asc') === 'desc' ? 'desc' : 'asc';
+        $onlyTransaction = $request->boolean('only_transaction');
+        $availableColumns = [
+            'id' => 'Item#', 'barcode' => 'Barcode', 'product_name' => 'Item Name',
+            'brand_name' => 'Brand', 'opening' => 'Opening', 'purchase' => 'Purchase',
+            'transfer_in' => 'Trf.In', 'transfer_out' => 'Trf.Out', 'sales' => 'Sales',
+            'sales_return' => 'S.Return', 'issued' => 'Issued', 'adjustment' => 'Adj.',
+            'on_do' => 'On DO', 'on_so' => 'On SO', 'balance' => 'Balance',
+        ];
+        $columns = array_values(array_intersect(array_keys($availableColumns), (array) $request->input('columns', array_keys($availableColumns))));
+        if (!$columns) $columns = ['id', 'product_name', 'balance'];
 
         $suppliers = Supplier::orderBy('name')->get();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
         $brands = Brand::orderBy('name')->get();
         $categories = ProductCategory::orderBy('name')->get();
 
-        $rows = $this->buildStockRows($from, $to, $supplierIds, $branchId, $brandIds, $categoryIds);
+        $rows = $this->buildStockRows($from, $to, $supplierIds, $branchId, $brandIds, $categoryIds, $productName, $quantityFilter, $sortBy, $sortDirection, $onlyTransaction);
 
         return view('reports.stock-detailed', compact(
             'rows', 'suppliers', 'branches', 'brands', 'categories',
-            'from', 'to', 'supplierIds', 'branchId', 'brandIds', 'categoryIds'
+            'from', 'to', 'supplierIds', 'branchId', 'brandIds', 'categoryIds',
+            'productName', 'quantityFilter', 'sortBy', 'sortDirection', 'onlyTransaction',
+            'availableColumns', 'columns'
         ));
     }
 
@@ -485,8 +545,22 @@ class ReportController extends Controller
         $branchId = $request->input('branch_id');
         $brandIds = $request->input('brand_ids', []);
         $categoryIds = $request->input('category_ids', []);
+        $productName = trim((string) $request->input('product_name', ''));
+        $quantityFilter = $request->input('quantity_filter', 'all');
+        $sortBy = $request->input('sort_by', 'product_name');
+        $sortDirection = $request->input('sort_direction', 'asc') === 'desc' ? 'desc' : 'asc';
+        $onlyTransaction = $request->boolean('only_transaction');
+        $availableColumns = [
+            'id' => 'Item#', 'barcode' => 'Barcode', 'product_name' => 'Item Name',
+            'brand_name' => 'Brand', 'opening' => 'Opening', 'purchase' => 'Purchase',
+            'transfer_in' => 'Trf.In', 'transfer_out' => 'Trf.Out', 'sales' => 'Sales',
+            'sales_return' => 'S.Return', 'issued' => 'Issued', 'adjustment' => 'Adj.',
+            'on_do' => 'On DO', 'on_so' => 'On SO', 'balance' => 'Balance',
+        ];
+        $columns = array_values(array_intersect(array_keys($availableColumns), (array) $request->input('columns', array_keys($availableColumns))));
+        if (!$columns) $columns = ['id', 'product_name', 'balance'];
 
-        $rows = $this->buildStockRows($from, $to, $supplierIds, $branchId, $brandIds, $categoryIds);
+        $rows = $this->buildStockRows($from, $to, $supplierIds, $branchId, $brandIds, $categoryIds, $productName, $quantityFilter, $sortBy, $sortDirection, $onlyTransaction);
 
         $filename = 'stock_report_' . now()->format('Ymd_His') . '.csv';
         $headers = [
@@ -494,38 +568,27 @@ class ReportController extends Controller
             'Content-Disposition' => "attachment; filename={$filename}",
         ];
 
-        return response()->stream(function () use ($rows) {
+        return response()->stream(function () use ($rows, $columns, $availableColumns) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Item#', 'Barcode', 'Item Name', 'Brand', 'Opening', 'Purchase', 'Transfer In', 'Transfer Out', 'Sales', 'Sales Return', 'Issued', 'Adjustment', 'On DO', 'On SO', 'Balance']);
+            fputcsv($out, array_map(fn ($column) => $availableColumns[$column], $columns));
             foreach ($rows as $row) {
-                fputcsv($out, [
-                    $row['id'],
-                    $row['barcode'],
-                    $row['product_name'],
-                    $row['brand_name'],
-                    $row['opening'],
-                    $row['purchase'],
-                    $row['transfer_in'],
-                    $row['transfer_out'],
-                    $row['sales'],
-                    $row['sales_return'],
-                    $row['issued'],
-                    $row['adjustment'],
-                    $row['on_do'],
-                    $row['on_so'],
-                    $row['balance'],
-                ]);
+                fputcsv($out, array_map(fn ($column) => $row[$column] ?? '', $columns));
             }
             fclose($out);
         }, 200, $headers);
     }
 
-    private function buildStockRows(string $from, string $to, array $supplierIds = [], $branchId = null, array $brandIds = [], array $categoryIds = []): array
+    private function buildStockRows(string $from, string $to, array $supplierIds = [], $branchId = null, array $brandIds = [], array $categoryIds = [], string $productName = '', string $quantityFilter = 'all', string $sortBy = 'product_name', string $sortDirection = 'asc', bool $onlyTransaction = false): array
     {
         $products = Product::with(['brand', 'category', 'supplier'])
             ->when(!empty($supplierIds), fn ($q) => $q->whereIn('supplier_id', $supplierIds))
             ->when(!empty($brandIds), fn ($q) => $q->whereIn('brand_id', $brandIds))
             ->when(!empty($categoryIds), fn ($q) => $q->whereIn('product_category_id', $categoryIds))
+            ->when($productName !== '', fn ($q) => $q->where(function ($query) use ($productName) {
+                $query->where('name', 'like', "%{$productName}%")
+                    ->orWhere('sku', 'like', "%{$productName}%")
+                    ->orWhere('barcode', 'like', "%{$productName}%");
+            }))
             ->orderBy('name')
             ->get();
 
@@ -647,6 +710,12 @@ class ReportController extends Controller
                 'product_name' => $product->name,
                 'sku' => $product->sku,
                 'brand_name' => $product->brand?->name ?? '—',
+                'category_name' => $product->category?->name ?? '—',
+                'supplier_name' => $product->supplier?->name ?? '—',
+                'model' => $product->model ?? '—',
+                'color' => $product->color ?? '—',
+                'size' => $product->size ?? '—',
+                'reorder_level' => (int) $product->min_stock_alert,
                 'opening' => $opening,
                 'purchase' => $purchaseWithin,
                 'transfer_in' => $trfInWithin,
@@ -660,6 +729,34 @@ class ReportController extends Controller
                 'balance' => $balanceAsOfTo,
             ];
         }
+
+        $allowedQuantityFilters = ['all', 'in_stock', 'out_of_stock', 'low_stock'];
+        if (in_array($quantityFilter, $allowedQuantityFilters, true) && $quantityFilter !== 'all') {
+            $rows = array_values(array_filter($rows, function (array $row) use ($quantityFilter) {
+                return match ($quantityFilter) {
+                    'in_stock' => $row['balance'] > 0,
+                    'out_of_stock' => $row['balance'] <= 0,
+                    'low_stock' => $row['balance'] <= $row['reorder_level'],
+                    default => true,
+                };
+            }));
+        }
+
+        if ($onlyTransaction) {
+            $rows = array_values(array_filter($rows, fn (array $row) =>
+                ($row['purchase'] + $row['transfer_in'] + $row['transfer_out'] + $row['sales'] + $row['sales_return']) > 0
+            ));
+        }
+
+        $sortable = ['id', 'barcode', 'product_name', 'brand_name', 'category_name', 'balance', 'purchase', 'sales'];
+        if (!in_array($sortBy, $sortable, true)) $sortBy = 'product_name';
+        usort($rows, function (array $left, array $right) use ($sortBy, $sortDirection) {
+            $comparison = strnatcasecmp((string) ($left[$sortBy] ?? ''), (string) ($right[$sortBy] ?? ''));
+            if (is_numeric($left[$sortBy] ?? null) && is_numeric($right[$sortBy] ?? null)) {
+                $comparison = (float) $left[$sortBy] <=> (float) $right[$sortBy];
+            }
+            return $sortDirection === 'desc' ? -$comparison : $comparison;
+        });
 
         return $rows;
     }

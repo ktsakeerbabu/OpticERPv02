@@ -10,6 +10,7 @@ use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StockTransferController extends Controller
 {
@@ -156,27 +157,68 @@ class StockTransferController extends Controller
         }
         $request->merge(['from_location_id' => $fromBranchId]);
 
-        $request->validate([
+        $validated = $request->validate([
             'date' => 'required|date',
             'from_location_id' => 'required|exists:branches,id',
             'to_location_id' => 'required|exists:branches,id|different:from_location_id',
+            'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
-        return DB::transaction(function () use ($request) {
+        $requested = [];
+        foreach ($validated['items'] as $item) {
+            $productId = (int) $item['product_id'];
+            $requested[$productId] = ($requested[$productId] ?? 0) + (int) $item['quantity'];
+        }
+        $productsById = Product::whereIn('id', array_keys($requested))->get()->keyBy('id');
+        $stocksByProduct = BranchProductStock::where('branch_id', $validated['from_location_id'])
+            ->whereIn('product_id', array_keys($requested))
+            ->get()
+            ->keyBy('product_id');
+        $stockErrors = [];
+        foreach ($requested as $productId => $requiredQty) {
+            $availableQty = (int) ($stocksByProduct->get($productId)?->quantity ?? 0);
+            if ($availableQty < $requiredQty) {
+                $name = $productsById->get($productId)?->name ?? ('Product #' . $productId);
+                $stockErrors[] = $name . ' — available: ' . $availableQty . ', requested: ' . $requiredQty;
+            }
+        }
+        if ($stockErrors) {
+            throw ValidationException::withMessages([
+                'items' => 'Stock not available for transfer: ' . implode('; ', $stockErrors) . '.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($validated, $requested, $productsById) {
+            // Lock and recheck stock to protect against two simultaneous transfers.
+            $lockedStocks = BranchProductStock::where('branch_id', $validated['from_location_id'])
+                ->whereIn('product_id', array_keys($requested))
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('product_id');
+            foreach ($requested as $productId => $requiredQty) {
+                $availableQty = (int) ($lockedStocks->get($productId)?->quantity ?? 0);
+                if ($availableQty < $requiredQty) {
+                    $name = $productsById->get($productId)?->name ?? ('Product #' . $productId);
+                    throw ValidationException::withMessages([
+                        'items' => 'Stock not available for transfer: ' . $name . ' — available: ' . $availableQty . ', requested: ' . $requiredQty . '.',
+                    ]);
+                }
+            }
+
             $transfer = StockTransfer::create([
                 'transfer_no' => 'TR-' . strtoupper(uniqid()),
-                'date' => $request->date,
-                'from_location_id' => $request->from_location_id,
-                'to_location_id' => $request->to_location_id,
+                'date' => $validated['date'],
+                'from_location_id' => $validated['from_location_id'],
+                'to_location_id' => $validated['to_location_id'],
                 'status' => 'sent',
-                'notes' => $request->notes,
+                'notes' => $validated['notes'] ?? null,
                 'created_by' => auth()->id(),
             ]);
 
-            foreach ($request->items as $item) {
+            foreach ($validated['items'] as $item) {
                 StockTransferItem::create([
                     'stock_transfer_id' => $transfer->id,
                     'product_id' => $item['product_id'],
@@ -185,12 +227,8 @@ class StockTransferController extends Controller
 
                 // Reduce stock from source location
                 $stock = BranchProductStock::where('product_id', $item['product_id'])
-                    ->where('branch_id', $request->from_location_id)
+                    ->where('branch_id', $validated['from_location_id'])
                     ->first();
-
-                if (!$stock || $stock->quantity < $item['quantity']) {
-                    throw new \Exception("Insufficient stock for product ID: " . $item['product_id'] . " at source location.");
-                }
 
                 $stock->decrement('quantity', $item['quantity']);
             }

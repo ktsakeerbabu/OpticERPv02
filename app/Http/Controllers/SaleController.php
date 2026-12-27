@@ -52,16 +52,15 @@ class SaleController extends Controller
         $branches      = Branch::where('is_active', true)->orderBy('name')->get();
         $customers     = Customer::where('is_active', true)->orderBy('name')->get();
         $salesPersons  = Employee::salesPersons()->orderBy('name')->get();
-        $optometrists  = Employee::active()->where(function($q){ $q->where('designation','optometrist')->orWhere('role','optometrist'); })->orderBy('name')->get();
         $technicians   = Employee::active()->orderBy('name')->get();
-        $products      = Product::where('is_active', true)->with('category','brand')->orderBy('name')->get();
+        $products      = Product::where('is_active', true)->with(['category','brand','stocks'])->orderBy('name')->get();
         
         $selectedCustomer = null;
         if ($request->has('customer')) {
             $selectedCustomer = Customer::with('prescriptions')->find($request->customer);
         }
 
-        return view('sales.create-order', compact('branches','customers','salesPersons','optometrists','technicians','products', 'selectedCustomer'));
+        return view('sales.create-order', compact('branches','customers','salesPersons','technicians','products', 'selectedCustomer'));
     }
 
     // ── Store Sales Order ────────────────────────────────────────
@@ -73,7 +72,6 @@ class SaleController extends Controller
             'invoice_date'     => ['required','date'],
             'delivery_date'    => ['nullable','date'],
             'employee_id'      => ['required','exists:employees,id'],
-            'optometrist_id'   => ['nullable','exists:employees,id'],
             'technician_id'    => ['nullable','exists:employees,id'],
             'prescription_id'  => ['nullable','exists:prescriptions,id'],
             'prescribed_by'    => ['nullable','string','max:255'],
@@ -186,27 +184,44 @@ class SaleController extends Controller
             $prescriptionId = $validated['prescription_id'] ?? null;
             if (empty($prescriptionId)) $prescriptionId = null;
 
-            if (!$prescriptionId && !empty($validated['customer_id'])) {
+            if (!empty($validated['customer_id'])) {
                 $rxFields = ['od_sphere','od_cylinder','od_axis','od_add','os_sphere','os_cylinder','os_axis','os_add','pd','od_ipd','os_ipd'];
                 $hasRxData = false;
                 foreach ($rxFields as $f) { if (!empty($validated[$f])) { $hasRxData = true; break; } }
 
-                if ($hasRxData) {
-                    $rx = Prescription::create([
-                        'customer_id'   => $validated['customer_id'],
-                        'branch_id'     => $validated['branch_id'],
-                        'prescribed_at' => $validated['invoice_date'],
-                        'doctor_name'   => $validated['prescribed_by'] ?? 'In-Store',
-                        'pd'            => $validated['pd'] ?? $validated['od_ipd'] ?? $validated['os_ipd'] ?? null,
-                        'od_sphere'     => $validated['od_sphere'] ?? null,
-                        'od_cylinder'   => $validated['od_cylinder'] ?? null,
-                        'od_axis'       => $validated['od_axis'] ?? null,
-                        'od_add'        => $validated['od_add'] ?? null,
-                        'os_sphere'     => $validated['os_sphere'] ?? null,
-                        'os_cylinder'   => $validated['os_cylinder'] ?? null,
-                        'os_axis'       => $validated['os_axis'] ?? null,
-                        'os_add'        => $validated['os_add'] ?? null,
-                    ]);
+                $rxData = [
+                    'customer_id'   => $validated['customer_id'],
+                    'branch_id'     => $validated['branch_id'],
+                    'prescribed_at' => $validated['invoice_date'],
+                    'doctor_name'   => $validated['prescribed_by'] ?? null,
+                    'pd'            => !empty($validated['pd']) ? $validated['pd'] : ($validated['od_ipd'] ?? $validated['os_ipd'] ?? null),
+                    'od_sphere'     => $validated['od_sphere'] ?? null,
+                    'od_cylinder'   => $validated['od_cylinder'] ?? null,
+                    'od_axis'       => $validated['od_axis'] ?? null,
+                    'od_add'        => $validated['od_add'] ?? null,
+                    'os_sphere'     => $validated['os_sphere'] ?? null,
+                    'os_cylinder'   => $validated['os_cylinder'] ?? null,
+                    'os_axis'       => $validated['os_axis'] ?? null,
+                    'os_add'        => $validated['os_add'] ?? null,
+                    'remarks'       => $validated['prescription_remark'] ?? null,
+                ];
+
+                // When an existing customer prescription was selected, save any edits
+                // made in this order back to that prescription record.
+                if ($prescriptionId) {
+                    $rx = Prescription::where('id', $prescriptionId)
+                        ->where('customer_id', $validated['customer_id'])
+                        ->first();
+
+                    if ($rx) {
+                        $rx->update($rxData);
+                    } else {
+                        $prescriptionId = null;
+                    }
+                }
+
+                if (!$prescriptionId && $hasRxData) {
+                    $rx = Prescription::create($rxData);
                     $prescriptionId = $rx->id;
                 }
             }
@@ -302,6 +317,7 @@ class SaleController extends Controller
         });
 
         $sale = Sale::find($saleId);
+        app(\App\Services\AccountingIntegrationService::class)->postSale($sale->fresh());
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
@@ -423,6 +439,18 @@ class SaleController extends Controller
         $balance  = max(0, (float)$sale->grand_total - $newPaid);
         $payStatus= $newPaid<=0?'unpaid':($balance<=0?'paid':'partial');
         $sale->update(['amount_paid'=>$newPaid,'balance_amount'=>$balance,'payment_status'=>$payStatus]);
+        $collection = \App\Models\SaleCollection::create([
+            'sale_id' => $sale->id,
+            'branch_id' => $sale->branch_id,
+            'collection_date' => now()->toDateString(),
+            'amount' => $v['amount_paid'],
+            'payment_type' => $v['payment_type'] ?? 'cash',
+            'card_type' => $v['card_type'] ?? null,
+            'reference_no' => $v['payment_reference'] ?? null,
+            'approval_code' => $v['payment_approval_code'] ?? null,
+            'created_by' => auth()->id(),
+        ]);
+        app(\App\Services\AccountingIntegrationService::class)->postCollection($collection);
         return redirect()->route('sales.orders.show',$sale)->with('success','Payment recorded. Balance: '.number_format($balance,2));
     }
 
@@ -432,7 +460,7 @@ class SaleController extends Controller
         $branches     = Branch::where('is_active', true)->orderBy('name')->get();
         $customers    = Customer::where('is_active', true)->orderBy('name')->get();
         $salesPersons = Employee::salesPersons()->orderBy('name')->get();
-        $products     = Product::where('is_active', true)->with('category','brand')->orderBy('name')->get();
+        $products     = Product::where('is_active', true)->with(['category','brand','stocks'])->orderBy('name')->get();
         return view('sales.pos', compact('branches','customers','salesPersons','products'));
     }
 
@@ -561,6 +589,9 @@ class SaleController extends Controller
         });
 
         $actionText = $v['workflow_action'] === 'save_draft' ? 'saved as draft' : 'processed';
+        if ($v['workflow_action'] === 'process') {
+            app(\App\Services\AccountingIntegrationService::class)->postSaleReturn(\App\Models\SaleReturn::where('return_no',$returnNo)->firstOrFail());
+        }
         return redirect()->route('sales.returns')->with('success','Return '.$returnNo.' '.$actionText.'. Refund: QR '.number_format($total,2));
     }
 

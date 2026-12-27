@@ -2,6 +2,9 @@
 @section('title','Dashboard')
 
 @section('content')
+@php
+  $canModule = fn (string $module, string $action = 'view') => auth()->user()?->hasPermission($module, $action) ?? false;
+@endphp
 <div class="dashboard-page">
 <div class="page-header animate-in">
   <div>
@@ -9,8 +12,12 @@
     <div class="page-sub"><span id="live-clock"></span> · {{ now()->format('l, d F Y') }} · Main Branch</div>
   </div>
   <div style="display:flex;gap:8px;">
+    @if($canModule('Reports'))
     <a href="{{ route('reports.daily-sales') }}" class="btn btn-ghost btn-sm">📤 Export</a>
+    @endif
+    @if($canModule('Sales Order'))
     <a href="{{ route('sales.orders.create') }}" class="btn btn-primary">+ New Order</a>
+    @endif
   </div>
 </div>
 
@@ -22,7 +29,7 @@
     </div>
     <div class="kpi-value" style="color:#fff;">QR {{ number_format($todaySales ?? 0, 0) }}</div>
     <div class="kpi-label" style="color:rgba(255,255,255,.8);">Today's Revenue</div>
-    <a href="{{ route('reports.daily-sales') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>
+    @if($canModule('Reports'))<a href="{{ route('reports.daily-sales') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>@endif
   </div>
   <div class="kpi-card animate-in" style="--kpi-color:#14b8a6;--kpi-bg:linear-gradient(135deg, #14b8a6, #10b981);color:#fff;border:none;">
     <div class="kpi-header">
@@ -30,7 +37,7 @@
     </div>
     <div class="kpi-value" style="color:#fff;">QR {{ number_format($monthSales ?? 0, 0) }}</div>
     <div class="kpi-label" style="color:rgba(255,255,255,.8);">Month Sales</div>
-    <a href="{{ route('reports.monthly-sales') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>
+    @if($canModule('Reports'))<a href="{{ route('reports.monthly-sales') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>@endif
   </div>
   <div class="kpi-card animate-in" style="--kpi-color:#f97316;--kpi-bg:linear-gradient(135deg, #f97316, #fbbf24);color:#fff;border:none;">
     <div class="kpi-header">
@@ -38,7 +45,7 @@
     </div>
     <div class="kpi-value" style="color:#fff;">{{ $lowStockCount ?? 0 }}</div>
     <div class="kpi-label" style="color:rgba(255,255,255,.8);">Low Stock Items</div>
-    <a href="{{ route('reports.low-stock') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>
+    @if($canModule('Reports'))<a href="{{ route('reports.low-stock') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View report →</a>@endif
   </div>
   <div class="kpi-card animate-in" style="--kpi-color:#8b5cf6;--kpi-bg:linear-gradient(135deg, #8b5cf6, #d946ef);color:#fff;border:none;">
     <div class="kpi-header">
@@ -46,7 +53,7 @@
     </div>
     <div class="kpi-value" style="color:#fff;">{{ $pendingLabJobs ?? 0 }}</div>
     <div class="kpi-label" style="color:rgba(255,255,255,.8);">Pending Lab Jobs</div>
-    <a href="{{ route('lab-jobs.index') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View all →</a>
+    @if($canModule('Sales Order'))<a href="{{ route('lab-jobs.index') }}" class="kpi-link" style="color:rgba(255,255,255,.9);">View all →</a>@endif
   </div>
 </div>
 
@@ -76,20 +83,22 @@
       <div class="section-title">Quick Actions</div>
       <div class="quick-actions">
         @foreach([
-          ['New Sales Order','sales.orders.create','🛒','#0ea5e9'],
-          ['Open POS','sales.pos','💳','#14b8a6'],
-          ['Add Customer','customers.create','👤','#8b5cf6'],
-          ['New Lab Job','lab-jobs.create','🔬','#f43f5e'],
-          ['New Purchase','purchases.create','📦','#f59e0b'],
-          ['Add Prescription','prescriptions.create','📋','#10b981'],
-          ['Daily Report','reports.daily-sales','📊','#6366f1'],
-          ['Stock Adjust','inventory.adjustments','⚖️','#64748b']
-        ] as [$label,$route,$icon,$color])
+          ['New Sales Order','sales.orders.create','🛒','#0ea5e9','Sales Order'],
+          ['Open POS','sales.pos','💳','#14b8a6','POS'],
+          ['Add Customer','customers.create','👤','#8b5cf6','Customer Master'],
+          ['New Lab Job','lab-jobs.create','🔬','#f43f5e','Sales Order'],
+          ['New Purchase','purchases.create','📦','#f59e0b','Purchase'],
+          ['Add Prescription','prescriptions.create','📋','#10b981','Customer Master'],
+          ['Daily Report','reports.daily-sales','📊','#6366f1','Reports'],
+          ['Stock Adjust','inventory.adjustments','⚖️','#64748b','Inventory']
+        ] as [$label,$route,$icon,$color,$module])
+        @if($canModule($module))
         <a href="{{ route($route) }}" class="qa-btn" style="--qa-color:{{ $color }};position:relative;overflow:hidden;">
           <div class="qa-icon" style="color:{{ $color }};">{{ $icon }}</div>
           {{ $label }}
           <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:{{ $color }};opacity:.2;"></div>
         </a>
+        @endif
         @endforeach
       </div>
     </div>

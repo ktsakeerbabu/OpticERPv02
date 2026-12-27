@@ -107,15 +107,6 @@
           @endforeach
         </select>
 
-        <label style="font-weight:600;color:var(--text-2);white-space:nowrap;">Prescribed By</label>
-        <select name="optometrist_id" id="sel-optometrist"
-          style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;outline:none;">
-          <option value="">Select Optometrist…</option>
-          @foreach($optometrists as $opt)
-          <option value="{{ $opt->id }}">{{ $opt->name }}</option>
-          @endforeach
-        </select>
-
         <label style="font-weight:600;color:var(--text-2);white-space:nowrap;">Technician</label>
         <select name="technician_id"
           style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;outline:none;">
@@ -145,6 +136,8 @@
       <select id="rx-history-select" style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;outline:none;flex:1;max-width:280px;">
         <option value="">— Select Prescription History —</option>
       </select>
+      <input type="text" name="prescribed_by" id="rx-doctor-name" value="{{ old('prescribed_by') }}" placeholder="Optometrist Name (manual)"
+        style="background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;outline:none;max-width:240px;">
       <input type="hidden" name="prescription_id" id="prescription_id">
       <span id="rx-autofill-label" style="font-size:11px;color:var(--c-teal);font-weight:600;"></span>
       <button type="button" id="btn-toggle-rx" style="font-size:11px;color:var(--text-3);cursor:pointer;background:none;border:none;margin-left:auto;">▲ Hide</button>
@@ -182,7 +175,6 @@
           </tbody>
         </table>
       </div>
-      <input type="hidden" name="prescribed_by" id="rx_doctor" value="">
       <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
         <label style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;white-space:nowrap;">Remark</label>
         <input type="text" name="prescription_remark" id="rx-remark" placeholder="Enter prescription remark…"
@@ -511,6 +503,7 @@ var PRODUCTS = {!! json_encode($products->map(fn($p)=>[
   'id'=>$p->id,'name'=>$p->name,'sku'=>$p->sku,'barcode'=>$p->barcode,
   'type'=>$p->type,'category'=>$p->category?->name,'brand'=>$p->brand?->name,
   'selling_price'=>(float)$p->selling_price,'purchase_price'=>(float)$p->purchase_price,
+  'stocks'=>$p->stocks->mapWithKeys(fn($s)=>[(string)$s->branch_id=>(int)$s->quantity])->all(),
 ])->values()) !!};
 
 var currentRxList = [];
@@ -520,6 +513,14 @@ var selectedRow   = null; // which row we're filling
 function $(id){return document.getElementById(id);}
 function setTxt(id,v){var e=$(id);if(e)e.textContent=v;}
 function getNum(id){var e=$(id);return e?parseFloat(e.value)||0:0;}
+function selectedBranchId(){return document.querySelector('select[name="branch_id"]')?.value||'';}
+function warnIfOutOfStock(product,row){
+  var available=Number(product.stocks?.[selectedBranchId()] ?? 0);
+  var requested=Number(row.querySelector('.item-qty')?.value||1);
+  if(available<requested){
+    alert('Stock not available for '+product.name+'. Available: '+available+', requested: '+requested+'. Press OK to continue billing.');
+  }
+}
 
 /* ── Enter Key Navigation ── */
 document.getElementById('sale-form').addEventListener('keydown', function(e) {
@@ -607,6 +608,10 @@ function wireRow(row){
         });
       } else {
         el.addEventListener('input',recalc);
+        if(cls==='item-qty') el.addEventListener('change',function(){
+          var product=PRODUCTS.find(function(p){return String(p.id)===String(row.querySelector('.item-pid')?.value);});
+          if(product) warnIfOutOfStock(product,row);
+        });
       }
       el.addEventListener('focus',function(){ row.style.background='var(--c-primary-l)'; });
       el.addEventListener('blur', function(){ row.style.background=''; });
@@ -639,6 +644,7 @@ function fillRow(row, product){
   var rm=row.querySelector('.remove-row'); if(rm) rm.style.display='';
   row.querySelector('.item-name').style.background='var(--bg)';
   row.querySelector('.item-name').style.border='1.5px solid var(--border)';
+  warnIfOutOfStock(product,row);
   recalc();
 }
 
@@ -820,7 +826,7 @@ function fillRx(rx){
   });
   var rip=$('od_ipd'); if(rip) rip.value=rx.pd||'';
   var lip=$('os_ipd'); if(lip) lip.value=rx.pd||'';
-  var doc=$('rx_doctor'); if(doc) doc.value=rx.doctor_name||'';
+  var doc=$('rx-doctor-name'); if(doc) doc.value=rx.doctor_name||'';
   var lr=$('rx_lens_reco'); if(lr) lr.value=rx.lens_recommendation||'';
   var lbl=$('rx-autofill-label'); if(lbl) lbl.textContent='✔ Auto-filled';
 }

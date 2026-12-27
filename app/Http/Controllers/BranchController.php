@@ -15,17 +15,13 @@ class BranchController extends Controller
 
     public function create()
     {
-        if (auth()->user()->username !== 'main') {
-            abort(403, 'Only the main user can create branches.');
-        }
+        $this->authorizeBranchManagement();
         return view('branches.create');
     }
 
     public function store(Request $request)
     {
-        if (auth()->user()->username !== 'main') {
-            abort(403, 'Only the main user can create branches.');
-        }
+        $this->authorizeBranchManagement();
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'short_name' => ['nullable', 'string', 'max:50'],
@@ -49,4 +45,14 @@ class BranchController extends Controller
     public function edit(string $id) { return redirect()->route('branches.index'); }
     public function update(Request $request, string $id) { return redirect()->route('branches.index'); }
     public function destroy(string $id) { return redirect()->route('branches.index'); }
+
+    private function authorizeBranchManagement(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && (($user->role ?? 'user') === 'admin' || $user->hasPermission('Branch Management', 'add')),
+            403,
+            'You do not have permission to create branches.'
+        );
+    }
 }

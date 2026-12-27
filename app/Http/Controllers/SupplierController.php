@@ -10,6 +10,8 @@ class SupplierController extends Controller
     public function index()
     {
         $suppliers = Supplier::latest()->paginate(25);
+        $accounting = app(\App\Services\PartyAccountingService::class);
+        $suppliers->getCollection()->each(fn ($supplier) => $accounting->syncSupplier($supplier));
         return view('suppliers.index', compact('suppliers'));
     }
 

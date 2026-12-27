@@ -5,7 +5,7 @@
   <div><div class="page-title">🏢 Branches</div><div class="page-sub">Store locations &amp; branch management</div></div>
   <div style="display:flex;gap:8px;">
     <a href="{{ route('branches.stock') }}" class="btn btn-ghost btn-sm">Branch Stock</a>
-    @if(auth()->user()->username === 'main')
+    @if(auth()->user()->role === 'admin' || auth()->user()->hasPermission('Branch Management', 'add'))
     <a href="{{ route('branches.create') }}" class="btn btn-primary">+ Add Branch</a>
     @endif
   </div>

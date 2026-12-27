@@ -20,6 +20,7 @@
           <td>{{ $s->city ?? '—' }}</td>
           <td><span class="badge {{ $s->is_active ? 'badge-green' : 'badge-red' }}">{{ $s->is_active ? 'Active' : 'Inactive' }}</span></td>
           <td style="text-align:center;">
+            <a href="{{ route('party.supplier.ledger', $s) }}" class="btn btn-ghost btn-sm">Ledger</a>
             <form action="{{ route('suppliers.destroy', $s->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this supplier?');" style="display:inline;">
               @csrf
               @method('DELETE')

@@ -19,6 +19,21 @@
         </div>
     </div>
 
+    <div class="card-pad" style="border-bottom:1px solid var(--border);">
+        <div class="field" style="max-width:520px;margin:0;">
+            <label for="staff-user-selector">Select Staff / User</label>
+            <select id="staff-user-selector" onchange="if (this.value) window.location.href = this.value;">
+                <option value="">Select a staff login to manage rights…</option>
+                @foreach($staffUsers as $staffUser)
+                    <option value="{{ route('user-rights.edit', $staffUser->id) }}" @selected($staffUser->id === $user->id)>
+                        {{ $staffUser->name }}{{ $staffUser->username ? ' ('.$staffUser->username.')' : '' }} — {{ ucfirst($staffUser->role ?? 'user') }}
+                    </option>
+                @endforeach
+            </select>
+            <small style="display:block;margin-top:6px;color:var(--text-3);">Choose the staff login first, then update its module and privilege rights below.</small>
+        </div>
+    </div>
+
     <form action="{{ url('/user-rights/' . $user->id) }}" method="POST">
         @csrf
         <div class="card-pad" style="border-bottom:1px solid var(--border);">
@@ -83,16 +98,22 @@
                 <thead>
                     <tr>
                         <th style="width: 40%;">Module / Privilege</th>
+                        <th style="text-align: center;">View</th>
                         <th style="text-align: center;">Add</th>
                         <th style="text-align: center;">Edit</th>
                         <th style="text-align: center;">Delete</th>
                         <th style="text-align: center;">Print</th>
+                        <th style="text-align: center;">Approve</th>
+                        <th style="text-align: center;">Post</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($permissions as $perm)
                     <tr>
                         <td style="font-weight: 600; color: var(--text-2);">{{ $perm->module_name }}</td>
+                        <td style="text-align: center;">
+                            <label class="checkbox-container"><input type="checkbox" name="permissions[{{ $perm->id }}][view]" value="1" {{ isset($userPermissions[$perm->id]) && ($userPermissions[$perm->id]->pivot->can_view ?? true) ? 'checked' : '' }}><span class="checkmark"></span></label>
+                        </td>
                         <td style="text-align: center;">
                             <label class="checkbox-container">
                                 <input type="checkbox" name="permissions[{{ $perm->id }}][add]" value="1" 
@@ -121,6 +142,8 @@
                                 <span class="checkmark"></span>
                             </label>
                         </td>
+                        <td style="text-align: center;"><label class="checkbox-container"><input type="checkbox" name="permissions[{{ $perm->id }}][approve]" value="1" {{ isset($userPermissions[$perm->id]) && ($userPermissions[$perm->id]->pivot->can_approve ?? false) ? 'checked' : '' }}><span class="checkmark"></span></label></td>
+                        <td style="text-align: center;"><label class="checkbox-container"><input type="checkbox" name="permissions[{{ $perm->id }}][post]" value="1" {{ isset($userPermissions[$perm->id]) && ($userPermissions[$perm->id]->pivot->can_post ?? false) ? 'checked' : '' }}><span class="checkmark"></span></label></td>
                     </tr>
                     @endforeach
                 </tbody>

@@ -11,7 +11,7 @@ class Permission extends Model
     public function users()
     {
         return $this->belongsToMany(User::class, 'user_permissions')
-            ->withPivot('can_add', 'can_edit', 'can_delete', 'can_print')
+            ->withPivot('can_view', 'can_add', 'can_edit', 'can_delete', 'can_print', 'can_approve', 'can_post')
             ->withTimestamps();
     }
 }

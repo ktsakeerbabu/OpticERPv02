@@ -83,8 +83,35 @@
       </div>
 
       <div class="divider"></div>
+      <div class="section-title">Product Details</div>
+      <div class="input-group">
+        <div class="field">
+          <label>Type *</label>
+          <select name="type" required>
+            @foreach(['frame'=>'Frame','lens'=>'Lens','contact_lens'=>'Contact Lens','reading_glasses'=>'Reading Glasses','accessory'=>'Accessory'] as $value => $label)
+            <option value="{{ $value }}" @selected(old('type', 'frame') === $value)>{{ $label }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="field">
+          <label>Model</label>
+          <input type="text" name="model" value="{{ old('model') }}" placeholder="e.g. RB3025">
+        </div>
+      </div>
+      <div class="input-group">
+        <div class="field">
+          <label>Color</label>
+          <input type="text" name="color" value="{{ old('color') }}" placeholder="e.g. Black">
+        </div>
+        <div class="field">
+          <label>Size</label>
+          <input type="text" name="size" value="{{ old('size') }}" placeholder="e.g. 58">
+        </div>
+      </div>
+
+      <div class="divider"></div>
       <div class="section-title">Pricing</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;">
         <div class="field">
           <label>Purchase Price</label>
           <input type="number" step="0.01" name="purchase_price" value="{{ old('purchase_price',0) }}" min="0">
@@ -96,6 +123,33 @@
         <div class="field">
           <label>Min Stock Alert</label>
           <input type="number" name="min_stock_alert" value="{{ old('min_stock_alert',0) }}" min="0">
+        </div>
+        <div class="field">
+          <label>Opening Quantity</label>
+          <input type="number" name="quantity" value="{{ old('quantity',0) }}" min="0" step="1">
+        </div>
+      </div>
+      <div class="field">
+        <label>Opening Stock Branch</label>
+        <select name="branch_id">
+          <option value="">First active branch (default)</option>
+          @foreach($branches as $branch)
+          <option value="{{ $branch->id }}" @selected(old('branch_id') == $branch->id)>{{ $branch->name }}{{ $branch->code ? ' ('.$branch->code.')' : '' }}</option>
+          @endforeach
+        </select>
+        <small style="color:var(--text-3);">Opening quantity is added to this branch. Leave blank to use the first active branch.</small>
+      </div>
+      <div class="input-group">
+        <div class="field">
+          <label>Tax %</label>
+          <input type="number" step="0.01" name="tax_percent" value="{{ old('tax_percent',0) }}" min="0">
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select name="is_active">
+            <option value="1" @selected(old('is_active', 1) == 1)>Active</option>
+            <option value="0" @selected(old('is_active') === '0')>Inactive</option>
+          </select>
         </div>
       </div>
 

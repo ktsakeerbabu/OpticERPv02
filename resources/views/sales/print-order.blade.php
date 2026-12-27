@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Invoice — {{ $sale->invoice_no }}</title>
+<title>{{ $sale->order_type === 'sales_order' ? 'Sales Order' : 'Invoice' }} — {{ $sale->invoice_no }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -64,27 +64,30 @@ window.onload = function() {
 
 {{-- SHOP HEADER (matching Al Dar Optics receipt) --}}
 @php $settings = \App\Models\Setting::all()->pluck('value','key'); @endphp
+@php $documentTitle = $sale->order_type === 'sales_order' ? 'Sales Order' : 'Invoice'; @endphp
 <div class="shop-header">
   <div style="display:flex;flex-direction:column;gap:4px;">
     @if($logo = $settings->get('company.logo'))
-      <img src="{{ asset('storage/' . $logo) }}" alt="Company Logo" style="max-height:75px;max-width:200px;object-fit:contain;margin-bottom:4px;">
+      <img src="{{ route('public.media', ['path' => $logo]) }}" alt="Company Logo" style="max-height:75px;max-width:200px;object-fit:contain;margin-bottom:4px;">
     @endif
-    <div class="shop-name-ar">{{ $settings->get('invoice.company_name_ar', 'الدار للنظارات') }}</div>
-    <div class="shop-name-en">{{ $settings->get('invoice.company_name_en', 'AL DAR OPTICS') }}</div>
-    <div class="shop-tag">— OPTICAL —</div>
+    @if($settings->get('invoice.company_name_ar'))<div class="shop-name-ar">{{ $settings->get('invoice.company_name_ar') }}</div>@endif
+    @if($settings->get('invoice.company_name_en'))<div class="shop-name-en">{{ $settings->get('invoice.company_name_en') }}</div>@endif
+    @if($settings->get('invoice.tagline_en'))<div class="shop-tag">{{ $settings->get('invoice.tagline_en') }}</div>@endif
+    @if($settings->get('invoice.address_en') || $settings->get('invoice.phone') || $settings->get('invoice.mobile') || $settings->get('invoice.website'))
     <div class="shop-logo" style="margin-top:4px;">
-      {{ $settings->get('invoice.address_en', 'LULU HYPERMARKET D RING ROAD, Q2') }}<br>
-      Tel: {{ $settings->get('invoice.phone', '44652925') }}, Mob: {{ $settings->get('invoice.mobile', '31313598') }}<br>
-      {{ $settings->get('invoice.website', 'www.aldaroptics.com') }}
+      @if($settings->get('invoice.address_en')){{ $settings->get('invoice.address_en') }}<br>@endif
+      @if($settings->get('invoice.phone') || $settings->get('invoice.mobile'))Tel: {{ $settings->get('invoice.phone') }}@if($settings->get('invoice.phone') && $settings->get('invoice.mobile')), @endif{{ $settings->get('invoice.mobile') }}<br>@endif
+      @if($settings->get('invoice.website')){{ $settings->get('invoice.website') }}@endif
     </div>
+    @endif
   </div>
-  <div class="qr-box">QR<br>CODE</div>
+  @if($settings->get('invoice.show_qr'))<div class="qr-box">QR<br>CODE</div>@endif
 </div>
 
 {{-- ORDER TITLE --}}
 <div class="order-title-box">
-  <span class="order-title">INVOICE</span>
-  <span class="order-title-ar">فاتورة مبيعات</span>
+  <span class="order-title">{{ $documentTitle }}</span>
+  @if($settings->get('invoice.title_ar'))<span class="order-title-ar">{{ $settings->get('invoice.title_ar') }}</span>@endif
 </div>
 
 {{-- CUSTOMER + ORDER INFO --}}
@@ -208,20 +211,14 @@ window.onload = function() {
 </div>
 
 {{-- TERMS --}}
+@if($settings->get('invoice.thank_you_en') || $settings->get('invoice.thank_you_ar') || $settings->get('invoice.terms_en') || $settings->get('invoice.terms_ar'))
 <div class="terms-box">
-  <div style="text-align:center;font-weight:800;font-style:italic;margin-bottom:4px;">Thank You for Shopping in our Shops</div>
-  <div class="ar" style="text-align:center;margin-bottom:6px;">نشكركم لزيارة محلاتنا</div>
-  <div style="font-weight:800;margin-bottom:2px;">Terms and Conditions &nbsp;&nbsp; البنود و الشروط</div>
-  {{ $settings->get('invoice.terms_en', "Items can be exchanged within 7 days in case of manufacturing defect.\nWarranty only covers manufacturing defects.\nThis invoice cannot be used for insurance reimbursement.") }}
-  <div class="ar" style="margin-top:6px;">
-    يمكن استبدال المنتج خلال 7 أيام في حالة وجود عيب التصنيع<br>
-    العدسات الطبية و العدسات اللاصقة غير قابلة للاسترجاع او الاستبدال<br>
-    الضمان يشمل العيوب في التصنيع فقط<br>
-    يلزم تقديم الفاتورة الأصلية اثناء الضمان و الاستبدال<br>
-    All Items Must Be Collected Within 180 Days From The Date Of Ordering<br>
-    This Invoice Cannot be used for insurance reimbursement Purposes.
-  </div>
+  @if($settings->get('invoice.thank_you_en'))<div style="text-align:center;font-weight:800;font-style:italic;margin-bottom:4px;">{!! nl2br(e($settings->get('invoice.thank_you_en'))) !!}</div>@endif
+  @if($settings->get('invoice.thank_you_ar'))<div class="ar" style="text-align:center;margin-bottom:6px;">{!! nl2br(e($settings->get('invoice.thank_you_ar'))) !!}</div>@endif
+  @if($settings->get('invoice.terms_en'))<div style="font-weight:800;margin-bottom:2px;">Terms &amp; Conditions (EN)</div>{!! nl2br(e($settings->get('invoice.terms_en'))) !!}@endif
+  @if($settings->get('invoice.terms_ar'))<div class="ar" style="margin-top:6px;">{!! nl2br(e($settings->get('invoice.terms_ar'))) !!}</div>@endif
 </div>
+@endif
 <script>
   window.onload = function() {
     window.print();
