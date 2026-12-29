@@ -15,7 +15,7 @@
 <div style="display:grid;grid-template-columns:1fr 400px;gap:20px;">
         {{-- Left: Configuration --}}
         <div class="card card-pad" style="max-height: calc(100vh - 160px); overflow-y: auto;">
-            <form action="{{ route('barcode.store') }}" method="POST" id="label-form">
+            <form action="{{ route('barcode.setup.store') }}" method="POST" id="label-form">
                 @csrf
                 <input type="hidden" name="_method" id="form-method" value="POST">
                 <input type="hidden" id="selected-label-id" value="">
@@ -91,6 +91,7 @@
 
 
 
+                @include('barcode.fields')
                 {{-- Bottom Bar: Barcode Options & Actions --}}
                 <div style="display:grid;grid-template-columns:1fr 1fr;align-items:flex-end;gap:20px;">
                     <div>
@@ -232,7 +233,7 @@
 
     function addNewLabel() {
         document.getElementById('label-form').reset();
-        document.getElementById('label-form').action = "{{ route('barcode.store') }}";
+        document.getElementById('label-form').action = "{{ route('barcode.setup.store') }}";
         document.getElementById('form-method').value = "POST";
         document.getElementById('selected-label-id').value = "";
         document.querySelectorAll('.label-row').forEach(r => r.classList.remove('active'));

@@ -8,16 +8,17 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 body {
     font-family: "Segoe UI", Tahoma, sans-serif;
-    background: #f0f0f0;
+    background: #031329;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 24px 16px;
 }
 .main-container {
-    width: 500px;
+    width: min(1100px, 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -26,7 +27,7 @@ body {
     font-size: 36px;
     font-weight: 800;
     margin-bottom: 20px;
-    color: #000;
+    color: #fff;
     letter-spacing: -1px;
 }
 .brand-logo span { color: #e74c3c; font-weight: 400; font-size: 28px; margin-left: 5px; }
@@ -35,21 +36,25 @@ body {
 
 .login-window {
     width: 100%;
-    background: url('https://img.freepik.com/free-vector/digital-technology-background-with-abstract-circuit-board_1017-31023.jpg?w=1380&t=st=1711710000~exp=1711710600~hmac=...'), linear-gradient(to right, #2c3e50, #2980b9);
-    background-size: cover;
-    border: 1px solid #999;
+    background: #031329 url('{{ asset('images/optical-erp-login.png') }}') no-repeat left center;
+    background-size: 68% auto;
+    border: 1px solid #17446b;
+    border-radius: 20px;
     box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
     position: relative;
-    padding: 60px 40px;
+    padding: 80px 40px;
+    min-height: 540px;
     display: flex;
-    justify-content: flex-start;
+    justify-content: flex-end;
+    align-items: center;
 }
 
 .login-box {
     background: rgba(255, 255, 255, 0.95);
     border: 2px solid #fff;
     box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
-    width: 260px;
+    width: 300px;
+    max-width: 100%;
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -81,9 +86,10 @@ body {
 
 .form-group select, .form-group input {
     width: 100%;
-    padding: 3px 5px;
+    padding: 10px;
+    min-height: 44px;
     border: 1px solid #7f9db9;
-    font-size: 13px;
+    font-size: 16px;
     outline: none;
 }
 
@@ -94,6 +100,7 @@ body {
 }
 
 .btn {
+    min-height: 44px;
     flex: 1;
     padding: 5px;
     border: 1px solid #707070;
@@ -115,7 +122,7 @@ body {
 .footer {
     margin-top: 30px;
     font-size: 12px;
-    color: #666;
+    color: #a9bfd5;
 }
 
 .alert-err {
@@ -129,15 +136,24 @@ body {
     font-size: 12px;
     border-radius: 4px;
 }
+@media (max-width: 720px) {
+    .login-window {
+        background-position: center 12px;
+        background-size: auto 260px;
+        padding: 280px 20px 24px;
+        min-height: 0;
+        justify-content: center;
+    }
+    .brand-logo { font-size: 28px; }
+    .footer { text-align: center; line-height: 1.5; }
+    .alert-err { position: static; margin-bottom: 12px; }
+    .login-window { flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
 
 <div class="main-container">
-    <div class="brand-logo">
-        OptiVision<span>ERP</span>
-    </div>
-
     <div class="login-window">
         @if($errors->any())
             <div class="alert-err">{{ $errors->first() }}</div>

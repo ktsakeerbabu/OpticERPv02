@@ -24,8 +24,8 @@ class AuthController extends Controller
     {
         $credentials = $request->validate([
             'username'  => ['required', 'string'],
-            'password'  => ['required'],
-            'branch_id' => ['required', 'exists:branches,id'],
+            'password'  => ['required', 'string'],
+            'branch_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('branches', 'id')->where('is_active', true)],
         ]);
 
         $loginCredentials = [
@@ -34,6 +34,14 @@ class AuthController extends Controller
         ];
 
         if (Auth::attempt($loginCredentials, $request->boolean('remember'))) {
+            if (!Auth::user()->canAccessBranch((int) $credentials['branch_id'])) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors(['username' => 'Invalid credentials or branch access.'])
+                    ->withInput($request->only('username', 'branch_id'));
+            }
             $request->session()->regenerate();
             
             // Store branch ID in session

@@ -272,6 +272,9 @@ img{display:block;max-width:100%;}
 .nav-dropdown-content.show { display: block !important; }
 </style>
 @stack('styles')
+@if(request()->routeIs('reports.*', 'financial-reports.*', 'accounts.*', 'accounting.*', 'party.*', 'cash-bank.*', 'petty-cash.*', 'vouchers.*', 'payment-vouchers.*', 'card-reconciliations.*', 'expenses.*', 'financial-years.*'))
+@include('layouts.account-mobile')
+@endif
 </head>
 <body>
 

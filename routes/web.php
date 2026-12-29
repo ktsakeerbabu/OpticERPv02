@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AuthController;
 
 Route::get('/login',  [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
 Route::post('/logout',[AuthController::class, 'logout'])->name('logout');
 
 // Serve uploaded public-disk files even when the hosting environment cannot create

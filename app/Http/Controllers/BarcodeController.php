@@ -10,10 +10,35 @@ use App\Services\ZplGenerator;
 
 class BarcodeController extends Controller
 {
+    private function saveLabel(Request $request, BarcodeLabel $label, array $attributes): void
+    {
+        $fields = $request->validate([
+            'items' => 'sometimes|array|max:40',
+            'items.*.field_name' => 'required|string|in:company,item_code,item_name,price,barcode,human_readable_barcode,color,size,brand,part_model,supplier,comments',
+            'items.*.x_mm' => 'required|numeric|min:0|max:150',
+            'items.*.y_mm' => 'required|numeric|min:0|max:150',
+            'items.*.font_size' => 'required|integer|min:1|max:30',
+            'items.*.visible' => 'sometimes|boolean',
+        ]);
+        foreach (['rotate_180', 'disable_top_backup', 'show_logo'] as $key) {
+            $attributes[$key] = $request->boolean($key);
+        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($label, $attributes, $fields) {
+            $label->fill($attributes)->save();
+            if (array_key_exists('items', $fields)) {
+                $label->items()->delete();
+                foreach ($fields['items'] as $item) {
+                    $item['visible'] = (bool) ($item['visible'] ?? false);
+                    $label->items()->create($item);
+                }
+            }
+        });
+    }
+
     public function index()
     {
         $labels = BarcodeLabel::with('items')->get();
-        return view('barcode.index', compact('labels'));
+        return view('barcode.setup', compact('labels'));
     }
 
     public function setup()
@@ -28,27 +53,27 @@ class BarcodeController extends Controller
             'name' => 'required|string|max:100',
             'symbology' => 'required|string|max:50',
             'font_family' => 'required|string|max:50',
-            'width_mm' => 'required|integer',
-            'height_mm' => 'required|integer',
-            'dpi' => 'required|integer',
+            'width_mm' => 'required|integer|between:1,150',
+            'height_mm' => 'required|integer|between:1,150',
+            'dpi' => 'required|integer|in:203,300,600',
             'label_gap' => 'required|integer',
             'offset_mm' => 'required|integer',
             'speed' => 'required|integer',
             'darkness' => 'required|integer',
             'narrow_bar' => 'required|integer',
             'wide_bar' => 'required|integer',
-            'rotate_180' => 'required|boolean',
-            'disable_top_backup' => 'required|boolean',
+            'rotate_180' => 'sometimes|boolean',
+            'disable_top_backup' => 'sometimes|boolean',
             'barcode_height' => 'required|integer',
             'barcode_height_option' => 'required|string|max:20',
-            'show_logo' => 'required|boolean',
+            'show_logo' => 'sometimes|boolean',
             'logo_width' => 'required|integer',
             'logo_height' => 'required|integer',
             'logo_x' => 'required|integer',
             'logo_y' => 'required|integer',
         ]);
 
-        BarcodeLabel::create($validated);
+        $this->saveLabel($request, new BarcodeLabel(), $validated);
 
         return redirect()->route('barcode.setup')->with('success', 'Barcode label created successfully.');
     }
@@ -59,27 +84,27 @@ class BarcodeController extends Controller
             'name' => 'required|string|max:100',
             'symbology' => 'required|string|max:50',
             'font_family' => 'required|string|max:50',
-            'width_mm' => 'required|integer',
-            'height_mm' => 'required|integer',
-            'dpi' => 'required|integer',
+            'width_mm' => 'required|integer|between:1,150',
+            'height_mm' => 'required|integer|between:1,150',
+            'dpi' => 'required|integer|in:203,300,600',
             'label_gap' => 'required|integer',
             'offset_mm' => 'required|integer',
             'speed' => 'required|integer',
             'darkness' => 'required|integer',
             'narrow_bar' => 'required|integer',
             'wide_bar' => 'required|integer',
-            'rotate_180' => 'required|boolean',
-            'disable_top_backup' => 'required|boolean',
+            'rotate_180' => 'sometimes|boolean',
+            'disable_top_backup' => 'sometimes|boolean',
             'barcode_height' => 'required|integer',
             'barcode_height_option' => 'required|string|max:20',
-            'show_logo' => 'required|boolean',
+            'show_logo' => 'sometimes|boolean',
             'logo_width' => 'required|integer',
             'logo_height' => 'required|integer',
             'logo_x' => 'required|integer',
             'logo_y' => 'required|integer',
         ]);
 
-        $barcodeLabel->update($validated);
+        $this->saveLabel($request, $barcodeLabel, $validated);
 
         return redirect()->route('barcode.setup')->with('success', 'Barcode label updated successfully.');
     }
